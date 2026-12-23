@@ -1,0 +1,516 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>MACEROV · Interactive Development Journey</title>
+  <meta name="description" content="MACEROV — Interactive scroll-driven 3D disassembly and design evolution of the underwater ROV platform.">
+  <meta name="theme-color" content="#0a0a0c">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230a0a0c'/%3E%3Cpath d='M6 16h20M10 10h12v12H10z' fill='none' stroke='%238f161d' stroke-width='2.5'/%3E%3Ccircle cx='16' cy='16' r='3' fill='%23b8242c'/%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "./vendor/three/three.module.min.js",
+        "three/addons/": "./vendor/three/addons/"
+      }
+    }
+  </script>
+  <script src="vendor/lenis.min.js" defer></script>
+</head>
+<body>
+  <!-- Reusable geometric ROV emblem -->
+  <svg width="0" height="0" class="sr-only" aria-hidden="true" focusable="false">
+    <symbol id="rov-mark" viewBox="0 0 48 30">
+      <path d="M5 10 L13 4 H35 L43 10 V20 L35 26 H13 L5 20 Z" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/>
+      <rect x="14" y="10" width="20" height="10" rx="5" fill="none" stroke="currentColor" stroke-width="2"/>
+      <circle cx="9.5" cy="15" r="2.2" fill="currentColor"/>
+      <circle cx="38.5" cy="15" r="2.2" fill="currentColor"/>
+      <circle cx="24" cy="15" r="2" fill="#d4353d"/>
+    </symbol>
+  </svg>
+
+  <a class="skip-link" href="#main">Skip to content</a>
+
+  <!-- Intro Splash Loader -->
+  <div class="intro" id="intro" aria-live="polite">
+    <div class="intro__mark">
+      <svg viewBox="0 0 48 30" aria-hidden="true"><use href="#rov-mark"/></svg>
+      <span>MACE<span class="brand-accent">ROV</span></span>
+    </div>
+    <span class="intro__bar"><span class="intro__fill" id="intro-fill"></span></span>
+    <span class="intro__status" id="intro-status">Loading 3D assembly · 0%</span>
+  </div>
+
+  <!-- Sticky Top Header -->
+  <header class="site-header" id="site-header">
+    <a class="brand" href="#hero" aria-label="MACEROV, back to top">
+      <svg class="brand__mark" viewBox="0 0 48 30" aria-hidden="true"><use href="#rov-mark"/></svg>
+      <span class="brand__name">MACE<span class="brand-accent">ROV</span></span>
+      <span class="brand__product">MK IV</span>
+    </a>
+
+    <nav class="site-nav" aria-label="Primary">
+      <ul>
+        <li><a href="#exploded">Disassembly</a></li>
+        <li><a href="#propulsion">Architecture</a></li>
+        <li><a href="#evolution">Evolution</a></li>
+        <li><a href="#specs">Specs</a></li>
+      </ul>
+    </nav>
+
+    <div class="site-header__actions">
+      <button class="btn btn--sm" id="btn-inspect-toggle" type="button" aria-pressed="false">
+        Inspect 3D
+      </button>
+      <button class="btn btn--icon menu-btn" id="btn-open-index" type="button" aria-haspopup="dialog" aria-controls="chapter-index" title="Open chapter index">
+        <span class="menu-btn__lines" aria-hidden="true"></span>
+        <span class="sr-only">Open chapter index</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- Chapter Index Dialog -->
+  <dialog class="index" id="chapter-index" aria-labelledby="index-title" data-lenis-prevent tabindex="-1">
+    <div class="index__inner">
+      <div class="index__head">
+        <a class="brand" href="#hero" data-close-nav>
+          <svg class="brand__mark" viewBox="0 0 48 30" aria-hidden="true"><use href="#rov-mark"/></svg>
+          <span class="brand__name">MACE<span class="brand-accent">ROV</span></span>
+          <span class="brand__product">MK IV</span>
+        </a>
+        <p class="eyebrow" id="index-title" style="margin:0"><span class="sq sq--cyan" aria-hidden="true"></span>Chapter index</p>
+        <div class="site-header__actions">
+          <button class="btn btn--icon" id="btn-close-index" type="button" aria-label="Close chapter index">
+            <span aria-hidden="true" style="font-size:1.3rem;line-height:1">×</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="index__body">
+        <ol class="index__list" id="index-list">
+          <li><a href="#hero" data-chapter="0" data-preview="3"><span class="index__num">01</span><span class="index__text"><span class="index__name">Overview</span><span class="index__hint">Latest frame, 3D hero reveal</span></span><span class="index__here">You are here</span><span class="index__arrow" aria-hidden="true">→</span></a></li>
+          <li><a href="#glance" data-chapter="1" data-preview="3"><span class="index__num">02</span><span class="index__text"><span class="index__name">At a glance</span><span class="index__hint">Footprint & verified CAD metrics</span></span><span class="index__here">You are here</span><span class="index__arrow" aria-hidden="true">→</span></a></li>
+          <li><a href="#exploded" data-chapter="2" data-preview="3"><span class="index__num">03</span><span class="index__text"><span class="index__name">Disassembly</span><span class="index__hint">Scroll-scrubbed exploded assembly</span></span><span class="index__here">You are here</span><span class="index__arrow" aria-hidden="true">→</span></a></li>
+          <li><a href="#propulsion" data-chapter="3" data-preview="2"><span class="index__num">04</span><span class="index__text"><span class="index__name">Propulsion & Frame</span><span class="index__hint">Thruster pods, arms & corner guards</span></span><span class="index__here">You are here</span><span class="index__arrow" aria-hidden="true">→</span></a></li>
+          <li><a href="#core" data-chapter="4" data-preview="1"><span class="index__num">05</span><span class="index__text"><span class="index__name">Pressure Core</span><span class="index__hint">Clear acrylic tube, battery & sensors</span></span><span class="index__here">You are here</span><span class="index__arrow" aria-hidden="true">→</span></a></li>
+          <li><a href="#inspect" data-chapter="5" data-preview="3"><span class="index__num">06</span><span class="index__text"><span class="index__name">Interactive 3D</span><span class="index__hint">Free orbit, explode slider & X-ray</span></span><span class="index__here">You are here</span><span class="index__arrow" aria-hidden="true">→</span></a></li>
+          <li><a href="#evolution" data-chapter="6" data-preview="0"><span class="index__num">07</span><span class="index__text"><span class="index__name">Design Evolution</span><span class="index__hint">Versions 01 → 04 progress journey</span></span><span class="index__here">You are here</span><span class="index__arrow" aria-hidden="true">→</span></a></li>
+          <li><a href="#specs" data-chapter="7" data-preview="3"><span class="index__num">08</span><span class="index__text"><span class="index__name">Specifications</span><span class="index__hint">Envelope, materials & CAD BOM</span></span><span class="index__here">You are here</span><span class="index__arrow" aria-hidden="true">→</span></a></li>
+        </ol>
+
+        <figure class="index__preview" aria-hidden="true">
+          <img src="assets/evolution/v1.webp" alt="" data-idx="0">
+          <img src="assets/evolution/v2.webp" alt="" data-idx="1">
+          <img src="assets/evolution/v3.webp" alt="" data-idx="2">
+          <img src="assets/evolution/v4.webp" alt="" data-idx="3" class="is-on">
+          <figcaption class="index__preview-cap">
+            <span id="preview-ver">VERSION 04 · LATEST FRAME</span>
+            <span>ROV_MAN_METAL_SHARP.step</span>
+          </figcaption>
+        </figure>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- Right-Side Chapter Rail -->
+  <nav class="rail" id="rail" aria-label="Chapters">
+    <span class="rail__track" aria-hidden="true"><span class="rail__progress" id="rail-progress"></span></span>
+    <a class="rail__item is-active" href="#hero" data-rail="0"><span class="rail__label">01 Overview</span><span class="rail__dot"></span></a>
+    <a class="rail__item" href="#glance" data-rail="1"><span class="rail__label">02 Glance</span><span class="rail__dot"></span></a>
+    <a class="rail__item" href="#exploded" data-rail="2"><span class="rail__label">03 Explode</span><span class="rail__dot"></span></a>
+    <a class="rail__item" href="#propulsion" data-rail="3"><span class="rail__label">04 Frame</span><span class="rail__dot"></span></a>
+    <a class="rail__item" href="#core" data-rail="4"><span class="rail__label">05 Core</span><span class="rail__dot"></span></a>
+    <a class="rail__item" href="#inspect" data-rail="5"><span class="rail__label">06 Inspect</span><span class="rail__dot"></span></a>
+    <a class="rail__item" href="#evolution" data-rail="6"><span class="rail__label">07 Evolution</span><span class="rail__dot"></span></a>
+    <a class="rail__item" href="#specs" data-rail="7"><span class="rail__label">08 Specs</span><span class="rail__dot"></span></a>
+  </nav>
+
+  <!-- Persistent WebGL 3D Stage -->
+  <div class="stage" id="stage" aria-hidden="true">
+    <canvas id="rov-canvas"></canvas>
+    <div class="stage__vignette"></div>
+  </div>
+
+  <!-- 3D-Projected Callout Pins Layer -->
+  <div class="callouts-layer" id="callouts-layer" aria-hidden="true">
+    <div class="callout-pin" data-callout="cover">
+      <span class="callout-pin__dot callout-pin__dot--red"></span>
+      <span class="callout-pin__line"></span>
+      <span class="callout-pin__card">
+        <span class="callout-pin__tag">Corner Armor</span>
+        <span class="callout-pin__name">SIDE_COVER_SHARP ×4</span>
+      </span>
+    </div>
+    <div class="callout-pin" data-callout="thruster">
+      <span class="callout-pin__dot"></span>
+      <span class="callout-pin__line"></span>
+      <span class="callout-pin__card">
+        <span class="callout-pin__tag">Propulsion Pod</span>
+        <span class="callout-pin__name">U2_Mini Thruster Array</span>
+      </span>
+    </div>
+    <div class="callout-pin" data-callout="holder">
+      <span class="callout-pin__dot callout-pin__dot--red"></span>
+      <span class="callout-pin__line"></span>
+      <span class="callout-pin__card">
+        <span class="callout-pin__tag">Primary Clamp</span>
+        <span class="callout-pin__name">HOLDER_MAIN ×6</span>
+      </span>
+    </div>
+    <div class="callout-pin" data-callout="core">
+      <span class="callout-pin__dot"></span>
+      <span class="callout-pin__line"></span>
+      <span class="callout-pin__card">
+        <span class="callout-pin__tag">Pressure Vessel</span>
+        <span class="callout-pin__name">EL_HOUSING &amp; Acrylic Tube</span>
+      </span>
+    </div>
+    <div class="callout-pin" data-callout="battery">
+      <span class="callout-pin__dot"></span>
+      <span class="callout-pin__line"></span>
+      <span class="callout-pin__card">
+        <span class="callout-pin__tag">Power Pack</span>
+        <span class="callout-pin__name">4500_orange (155 mm)</span>
+      </span>
+    </div>
+    <div class="callout-pin" data-callout="sensor">
+      <span class="callout-pin__dot callout-pin__dot--red"></span>
+      <span class="callout-pin__line"></span>
+      <span class="callout-pin__card">
+        <span class="callout-pin__tag">Telemetry</span>
+        <span class="callout-pin__name">Hall Sensor v1</span>
+      </span>
+    </div>
+  </div>
+
+  <!-- Bottom-Left Telemetry HUD -->
+  <div class="hud-bar" id="hud-bar" aria-hidden="true">
+    <span class="hud-bar__chapter" id="hud-chapter">01 / OVERVIEW</span>
+    <span class="hud-bar__sep"></span>
+    <span>EXPLODE <span class="hud-bar__val" id="hud-explode">0%</span></span>
+    <span class="hud-bar__sep"></span>
+    <span>SCROLL <span class="hud-bar__val" id="hud-scroll">0%</span></span>
+  </div>
+
+  <!-- Interactive Part Toast (Inspect Mode) -->
+  <div class="part-toast" id="part-toast" role="status" aria-live="polite">
+    <span>PART</span><strong id="part-toast-name"></strong>
+  </div>
+
+  <!-- Interactive Inspect Dock -->
+  <div class="inspect-dock" id="inspect-dock" aria-label="3D inspection controls">
+    <div class="inspect-dock__group">
+      <label class="inspect-dock__label" for="slider-explode">Explode</label>
+      <input class="inspect-dock__slider" id="slider-explode" type="range" min="0" max="100" value="0">
+      <span class="inspect-dock__label" id="slider-explode-val" style="color:var(--cyan);min-width:34px">0%</span>
+    </div>
+    <div class="inspect-dock__group" role="group" aria-label="Render mode">
+      <button class="chip is-active" type="button" data-mode="solid">Solid</button>
+      <button class="chip" type="button" data-mode="xray">X-Ray</button>
+      <button class="chip" type="button" data-mode="wireframe">Wire</button>
+    </div>
+    <div class="inspect-dock__group">
+      <button class="chip is-active" type="button" id="btn-autorotate">Spin</button>
+      <button class="chip" type="button" id="btn-reset-cam">Reset</button>
+      <button class="chip" type="button" id="btn-exit-inspect" style="border-color:var(--red);color:#ff9b9b">Done</button>
+    </div>
+  </div>
+
+  <!-- Main Scroll Content -->
+  <main id="main">
+    <!-- Chapter 01: Hero -->
+    <section class="chapter-scroll chapter-scroll--hero" id="hero" data-chapter-idx="0" data-chapter-name="01 / OVERVIEW">
+      <div class="chapter-sticky">
+        <div class="chapter-copy chapter-copy--hero">
+          <p class="eyebrow"><span class="sq" aria-hidden="true"></span>Design Evolution · Iteration 04</p>
+          <h1 class="display-xl wordmark">MACE<span class="wordmark__accent">ROV</span></h1>
+          <p class="lead hero-lead">
+            An interactive look inside the latest underwater airframe — built straight from the live CAD assembly. Scroll to orbit, disassemble part by part, and trace all four design iterations.
+          </p>
+          <div class="hero-actions">
+            <a class="btn btn--primary" href="#exploded">Explore disassembly ↓</a>
+            <button class="btn" id="btn-hero-inspect" type="button">Free 3D inspect</button>
+            <a class="btn" href="#evolution">4-stage journey</a>
+          </div>
+        </div>
+        <div class="scroll-cue" aria-hidden="true">
+          <span>Scroll to disassemble</span>
+          <span class="scroll-cue__bar"></span>
+        </div>
+      </div>
+    </section>
+
+    <!-- Chapter 02: At a Glance -->
+    <section class="chapter-scroll chapter-scroll--med" id="glance" data-chapter-idx="1" data-chapter-name="02 / AT A GLANCE">
+      <div class="chapter-sticky">
+        <div class="chapter-copy" data-reveal style="margin-top:2vh">
+          <p class="eyebrow"><span class="sq sq--cyan" aria-hidden="true"></span>At a glance</p>
+          <h2 class="display-lg">Compact footprint.<br>Modular metal frame.</h2>
+          <p class="lead" style="font-size:0.96rem">
+            Measured directly from the Fusion 360 STEP assembly — symmetric around a 100&nbsp;mm acrylic pressure tube.
+          </p>
+        </div>
+
+        <div class="metrics-grid" data-reveal>
+          <div class="metric-card">
+            <div class="metric-card__num">491.6<span>mm</span></div>
+            <div class="metric-card__label">Overall Span (Z)</div>
+          </div>
+          <div class="metric-card">
+            <div class="metric-card__num">487.5<span>mm</span></div>
+            <div class="metric-card__label">Overall Width (X)</div>
+          </div>
+          <div class="metric-card">
+            <div class="metric-card__num">120.3<span>mm</span></div>
+            <div class="metric-card__label">Profile Height (Y)</div>
+          </div>
+          <div class="metric-card">
+            <div class="metric-card__num">60<span>parts</span></div>
+            <div class="metric-card__label">Unique STEP Products</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Chapter 03: Exploded Assembly (Signature Tall Pinned Section) -->
+    <section class="chapter-scroll chapter-scroll--tall chapter-scroll--scrim-left" id="exploded" data-chapter-idx="2" data-chapter-name="03 / DISASSEMBLY">
+      <div class="chapter-sticky">
+        <div class="chapter-copy" data-reveal style="margin-bottom:auto;margin-top:2vh">
+          <p class="eyebrow"><span class="sq" aria-hidden="true"></span>Frame by frame disassembly</p>
+          <h2 class="display-lg">Taken apart.<br>Every sub-assembly.</h2>
+          <p class="lead" style="font-size:0.95rem">
+            Scroll to separate the corner guards, arm plates, thruster pods, C-channel struts, clamping rings, endcaps, and internal electronics sled along their real assembly axes.
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Chapter 04: Propulsion & Frame -->
+    <section class="chapter-scroll chapter-scroll--med chapter-scroll--scrim-right" id="propulsion" data-chapter-idx="3" data-chapter-name="04 / PROPULSION">
+      <div class="chapter-sticky">
+        <div class="chapter-copy chapter-copy--right" data-reveal>
+          <p class="eyebrow"><span class="sq" aria-hidden="true"></span>Propulsion &amp; skeleton frame</p>
+          <h2 class="display-lg">Guarded corners.<br>Open-frame arms.</h2>
+          <p class="lead" style="font-size:0.95rem">
+            Four twin-layered skeleton arms tie the central <code>HOLDER_MAIN</code> clamping rings to angled <code>SIDE_COVER_SHARP</code> guards shielding the outer <code>U2_Mini</code> thruster array and vertical heave pods.
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Chapter 05: Pressure Core -->
+    <section class="chapter-scroll chapter-scroll--med chapter-scroll--scrim-left" id="core" data-chapter-idx="4" data-chapter-name="05 / PRESSURE CORE">
+      <div class="chapter-sticky">
+        <div class="chapter-copy" data-reveal>
+          <p class="eyebrow"><span class="sq sq--cyan" aria-hidden="true"></span>Sealed electronics vessel</p>
+          <h2 class="display-lg">Clear housing.<br>Modular sled inside.</h2>
+          <p class="lead" style="font-size:0.95rem">
+            <code>EL_HOUSING</code> pairs a 280&nbsp;mm × Ø100&nbsp;mm clear acrylic tube with front (<code>endcap_3mm</code>) and rear (<code>endcap_24_11_26</code>) seals, carrying the sled, red tray, <code>4500_orange</code> pack, and <code>Hall Sensor v1</code>.
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Chapter 06: Reassembly & Free Orbit Prompt -->
+    <section class="chapter-scroll" id="inspect" data-chapter-idx="5" data-chapter-name="06 / INTERACTIVE 3D">
+      <div class="chapter-sticky">
+        <div class="chapter-copy chapter-copy--center chapter-copy--bottom" data-reveal>
+          <div class="copy-panel--pill">
+            <p class="eyebrow" style="justify-content:center;margin-bottom:8px"><span class="sq sq--cyan" aria-hidden="true"></span>Reassembled &amp; unlocked</p>
+            <h2 class="display-lg" style="font-size:clamp(1.7rem,3vw,2.4rem)">Take control of the 3D assembly.</h2>
+            <p class="lead" style="margin:10px auto 0;font-size:0.92rem">
+              Orbit 360°, drag the Explode slider, switch Solid / X-Ray / Wireframe, or click any part to read its CAD name.
+            </p>
+            <div class="hero-actions" style="justify-content:center;margin-top:18px">
+              <button class="btn btn--primary" id="btn-launch-inspect" type="button">Enter 3D Inspect Mode</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Chapter 07: Design Evolution (Versions 01 → 04) -->
+    <section class="surface-section" id="evolution" data-chapter-idx="6" data-chapter-name="07 / EVOLUTION">
+      <div class="section-inner">
+        <div class="section-head">
+          <div>
+            <p class="eyebrow"><span class="sq sq--cyan" aria-hidden="true"></span>Design Evolution / Four Iterations</p>
+            <h2 class="display-lg">From concept to an<br>integrated R.O.V. platform.</h2>
+          </div>
+          <p class="section-note">
+            Original CAD renders retained as supplied, ordered from initial concept to the latest frame. Click any stage to inspect its changes and compare it directly against Version 04.
+          </p>
+        </div>
+
+        <div class="evo-track" id="evo-track" role="tablist" aria-label="Design iterations">
+          <button class="evo-card" type="button" role="tab" aria-selected="false" data-evo="0">
+            <span class="evo-card__ver">Version 01</span>
+            <span class="evo-card__title">Initial Concept</span>
+            <span class="evo-card__media">
+              <img src="assets/evolution/v1.webp" alt="Version 01 initial concept CAD render" loading="lazy">
+            </span>
+            <span class="evo-card__foot"><span>Concept layout</span><span aria-hidden="true">→</span></span>
+            <span class="evo-card__arrow" aria-hidden="true">→</span>
+          </button>
+
+          <button class="evo-card" type="button" role="tab" aria-selected="false" data-evo="1">
+            <span class="evo-card__ver">Version 02</span>
+            <span class="evo-card__title">Refined Body</span>
+            <span class="evo-card__media">
+              <img src="assets/evolution/v2.webp" alt="Version 02 refined body CAD render" loading="lazy">
+            </span>
+            <span class="evo-card__foot"><span>Body refinement</span><span aria-hidden="true">→</span></span>
+            <span class="evo-card__arrow" aria-hidden="true">→</span>
+          </button>
+
+          <button class="evo-card" type="button" role="tab" aria-selected="false" data-evo="2">
+            <span class="evo-card__ver">Version 03</span>
+            <span class="evo-card__title">Structural Detail</span>
+            <span class="evo-card__media">
+              <img src="assets/evolution/v3.webp" alt="Version 03 structural detail CAD render" loading="lazy">
+            </span>
+            <span class="evo-card__foot"><span>Integrated detailing</span><span aria-hidden="true">→</span></span>
+            <span class="evo-card__arrow" aria-hidden="true">→</span>
+          </button>
+
+          <button class="evo-card is-selected" type="button" role="tab" aria-selected="true" data-evo="3">
+            <span class="evo-card__ver">Version 04</span>
+            <span class="evo-card__title">Latest Frame</span>
+            <span class="evo-card__media">
+              <img src="assets/evolution/v4.webp" alt="Version 04 latest frame CAD render" loading="lazy">
+              <span class="evo-card__badge">Live 3D</span>
+            </span>
+            <span class="evo-card__foot"><span>Frame redesign</span><span aria-hidden="true">●</span></span>
+          </button>
+        </div>
+
+        <div class="evo-detail">
+          <div class="compare-box" id="compare-box">
+            <img src="assets/evolution/v4.webp" alt="Version 04 latest frame" id="compare-after">
+            <img src="assets/evolution/v1.webp" alt="Earlier iteration" class="compare-box__before" id="compare-before">
+            <div class="compare-box__handle" id="compare-handle">
+              <span class="compare-box__knob" aria-hidden="true">↔</span>
+            </div>
+            <span class="compare-box__label compare-box__label--left" id="compare-left-lbl">V01 · Concept</span>
+            <span class="compare-box__label compare-box__label--right">V04 · Latest Frame</span>
+            <input class="compare-box__range" id="compare-range" type="range" min="0" max="100" value="50" aria-label="Drag to compare earlier iteration with Version 04">
+          </div>
+
+          <div class="evo-notes" id="evo-notes">
+            <div>
+              <p class="eyebrow" style="margin-bottom:4px"><span class="sq" id="evo-sq" aria-hidden="true"></span><span id="evo-note-ver">VERSION 04 · LATEST FRAME</span></p>
+              <h3 id="evo-note-title">Frame redesign</h3>
+              <p id="evo-note-desc">
+                Transitions from a solid outer shell into a lightweight, sharp-edged metal exoskeleton frame with angled corner thruster guards, modular C-channel cross bracing, and clamping rings around the transparent pressure vessel.
+              </p>
+              <ul class="evo-highlights" id="evo-note-list">
+                <li>Skeletonized twin-plate arm geometry reduces closed fairing surface area</li>
+                <li>Dedicated SIDE_COVER_SHARP corner armor shields horizontal thrusters</li>
+                <li>Six HOLDER_MAIN rings &amp; C-channel struts tie hull and frame rigidly together</li>
+              </ul>
+            </div>
+
+            <div class="compare-controls">
+              <span class="inspect-dock__label" style="margin-right:4px">Compare vs V04:</span>
+              <button class="chip is-active" type="button" data-compare="0">V01</button>
+              <button class="chip" type="button" data-compare="1">V02</button>
+              <button class="chip" type="button" data-compare="2">V03</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Chapter 08: Specifications & CAD Bill of Materials -->
+    <section class="surface-section surface-section--alt" id="specs" data-chapter-idx="7" data-chapter-name="08 / SPECS">
+      <div class="section-inner">
+        <div class="section-head">
+          <div>
+            <p class="eyebrow"><span class="sq" aria-hidden="true"></span>Technical Record</p>
+            <h2 class="display-lg">Every verified CAD figure<br>in one place.</h2>
+          </div>
+          <p class="section-note">
+            Extracted directly from <code>ROV_MAN_METAL_SHARP.step</code> (Autodesk Translation Framework v15.17, STEP AP214) and the converted <code>rov.glb</code> assembly.
+          </p>
+        </div>
+
+        <div class="tabs" role="tablist" aria-label="Specification categories">
+          <button class="tab-btn" type="button" role="tab" aria-selected="true" aria-controls="panel-envelope" id="tab-envelope">Envelope</button>
+          <button class="tab-btn" type="button" role="tab" aria-selected="false" aria-controls="panel-materials" id="tab-materials">Materials</button>
+          <button class="tab-btn" type="button" role="tab" aria-selected="false" aria-controls="panel-core" id="tab-core">Core &amp; Propulsion</button>
+          <button class="tab-btn" type="button" role="tab" aria-selected="false" aria-controls="panel-bom" id="tab-bom">CAD Assembly</button>
+        </div>
+
+        <div class="spec-panel" role="tabpanel" id="panel-envelope" aria-labelledby="tab-envelope">
+          <dl style="margin:0">
+            <div class="spec-row"><dt>Source file</dt><dd>ROV_MAN_METAL_SHARP.step (AP214, 82.2 MB)</dd></div>
+            <div class="spec-row"><dt>Web 3D asset</dt><dd>assets/models/rov.glb (8.75 MB · 461,908 triangles)</dd></div>
+            <div class="spec-row"><dt>Width (X-axis, hull axis)</dt><dd>487.5 mm (−243.7 to +243.7 mm)</dd></div>
+            <div class="spec-row"><dt>Profile Height (Y-axis)</dt><dd>120.3 mm (−60.1 to +60.1 mm)</dd></div>
+            <div class="spec-row"><dt>Overall Span (Z-axis)</dt><dd>491.6 mm (−245.8 to +245.8 mm)</dd></div>
+            <div class="spec-row"><dt>Hierarchy nodes</dt><dd>91 named nodes · 82 geometry instances · 60 unique STEP products</dd></div>
+            <div class="spec-row"><dt>Pressure tube envelope</dt><dd>280.0 × 100.0 × 100.0 mm (clear acrylic cylinder)</dd></div>
+          </dl>
+        </div>
+
+        <div class="spec-panel" role="tabpanel" id="panel-materials" aria-labelledby="tab-materials" hidden>
+          <dl style="margin:0">
+            <div class="spec-row"><dt>Frame &amp; corner guards</dt><dd><span class="spec-swatch" style="background:#bf1c1c"></span>ABS / Anodized Crimson (HOLDER_MAIN, SIDE_COVER_SHARP, arms, tray)</dd></div>
+            <div class="spec-row"><dt>Pressure vessel &amp; viewport</dt><dd><span class="spec-swatch" style="background:rgba(240,244,248,0.45)"></span>Acrylic (Clear) — rendered transmissive in 3D view</dd></div>
+            <div class="spec-row"><dt>Structural brackets</dt><dd><span class="spec-swatch" style="background:#f5f5f6"></span>Aluminum – Bead Blasted (C_CHANNEL cross struts)</dd></div>
+            <div class="spec-row"><dt>Thrusters &amp; collars</dt><dd><span class="spec-swatch" style="background:#1c1d22"></span>Powder Coat / Anodized Black (U2_Mini pods, Component18)</dd></div>
+            <div class="spec-row"><dt>Hardware &amp; pods</dt><dd><span class="spec-swatch" style="background:#9fa0a0"></span>Steel – Satin (DIN 912 M3×14 / M3×16 fasteners, nuts, top pod)</dd></div>
+            <div class="spec-row"><dt>Power pack</dt><dd><span class="spec-swatch" style="background:#e9740e"></span>High-visibility Orange (4500_orange internal pack)</dd></div>
+            <div class="spec-row"><dt>Sensor accents</dt><dd><span class="spec-swatch" style="background:#f0e408"></span>Signal Yellow &amp; Satin Metals (Hall Sensor v1)</dd></div>
+          </dl>
+        </div>
+
+        <div class="spec-panel" role="tabpanel" id="panel-core" aria-labelledby="tab-core" hidden>
+          <dl style="margin:0">
+            <div class="spec-row"><dt>Propulsion architecture</dt><dd>U2_Mini / U2_Mini_V2 array — 4 inner vertical heave + 4 outer corner horizontal pods (CAD contains 1 overlapping mirrored instance at −178.9, 187.9 mm)</dd></div>
+            <div class="spec-row"><dt>Corner protection</dt><dd>SIDE_COVER_SHARP ×4 (114.9 × 100.1 × 120.4 mm each)</dd></div>
+            <div class="spec-row"><dt>Arm plates</dt><dd>arm ×4 (408.5 × 6.0 × 114.9 mm twin upper/lower plates)</dd></div>
+            <div class="spec-row"><dt>Front endcap</dt><dd>endcap_3mm_final_useful_print Copy (49.7 × 102.7 × 100.0 mm)</dd></div>
+            <div class="spec-row"><dt>Rear endcap</dt><dd>endcap_24_11_26 (33.7 × 100.0 × 110.1 mm)</dd></div>
+            <div class="spec-row"><dt>Internal sled &amp; tray</dt><dd>plate (220 × 89.7 × 89.7 mm) + Component13 (220 × 5 × 80 mm)</dd></div>
+            <div class="spec-row"><dt>Power pack envelope</dt><dd>4500_orange (155.0 × 30.0 × 50.0 mm)</dd></div>
+            <div class="spec-row"><dt>Sensor module</dt><dd>Hall Sensor v1 (27.8 × 6.5 × 14.8 mm)</dd></div>
+            <div class="spec-row"><dt>Fastener standards</dt><dd>Screw_DIN_912_M3x14F_A2 (×10) · Screw_DIN_912_M3x16F_A2 · nut (×3)</dd></div>
+          </dl>
+        </div>
+
+        <div class="spec-panel" role="tabpanel" id="panel-bom" aria-labelledby="tab-bom" hidden>
+          <div class="bom-grid">
+            <div class="bom-item"><div class="bom-item__group">Core Vessel</div><div class="bom-item__name">EL_HOUSING</div><div class="bom-item__count">1 sub-assembly · 7 children</div></div>
+            <div class="bom-item"><div class="bom-item__group">Endcaps</div><div class="bom-item__name">endcap_3mm / endcap_24_11_26</div><div class="bom-item__count">2 sealed caps</div></div>
+            <div class="bom-item"><div class="bom-item__group">Internal Pack</div><div class="bom-item__name">4500_orange &amp; plate</div><div class="bom-item__count">155 mm pack · 220 mm sled</div></div>
+            <div class="bom-item"><div class="bom-item__group">Sensing</div><div class="bom-item__name">Hall Sensor v1</div><div class="bom-item__count">1 module inside vessel</div></div>
+            <div class="bom-item"><div class="bom-item__group">Frame Guards</div><div class="bom-item__name">SIDE_COVER_SHARP</div><div class="bom-item__count">4 corner thruster guards</div></div>
+            <div class="bom-item"><div class="bom-item__group">Frame Rings</div><div class="bom-item__name">HOLDER_MAIN</div><div class="bom-item__count">6 rings (3 upper · 3 lower)</div></div>
+            <div class="bom-item"><div class="bom-item__group">Hull Collars</div><div class="bom-item__name">Component18</div><div class="bom-item__count">3 clamps at x = −115, 0, +115</div></div>
+            <div class="bom-item"><div class="bom-item__group">Arm Plates</div><div class="bom-item__name">arm (mirrors)</div><div class="bom-item__count">4 plates · 408.5 mm span</div></div>
+            <div class="bom-item"><div class="bom-item__group">Cross Struts</div><div class="bom-item__name">C_CHANNEL</div><div class="bom-item__count">13 channel instances</div></div>
+            <div class="bom-item"><div class="bom-item__group">Propulsion</div><div class="bom-item__name">U2_Mini / U2_Mini_V2</div><div class="bom-item__count">Inner heave + corner pods</div></div>
+            <div class="bom-item"><div class="bom-item__group">Top Module</div><div class="bom-item__name">Component72 &amp; mount</div><div class="bom-item__count">2 dorsal components</div></div>
+            <div class="bom-item"><div class="bom-item__group">Fasteners</div><div class="bom-item__name">DIN 912 M3 &amp; nuts</div><div class="bom-item__count">11 screws · 3 nuts</div></div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="footer-inner">
+      <span>MACEROV · From concept to a more integrated platform</span>
+      <span>Built from ROV_MAN_METAL_SHARP.step &amp; supplied evolution renders</span>
+    </div>
+  </footer>
+
+  <script type="module" src="app.js"></script>
+</body>
+</html>
+

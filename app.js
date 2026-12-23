@@ -1,0 +1,1217 @@
+/* ============================================================================
+   ROV MAN METAL SHARP — Interactive Scroll-Driven 3D Journey
+   Uses Three.js (local vendor/) + GLTFLoader + OrbitControls + RoomEnvironment
+   + Lenis smooth wheel scrolling (local vendor/).
+   ============================================================================ */
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const clamp = (v, min, max) => Math.min(max, Math.max(min, v));
+const lerp = (a, b, t) => a + (b - a) * t;
+const smoothstep = (e0, e1, x) => {
+  const t = clamp((x - e0) / (e1 - e0), 0, 1);
+  return t * t * (3 - 2 * t);
+};
+
+// ---------------- DOM Refs ----------------
+const introEl = document.getElementById('intro');
+const introFill = document.getElementById('intro-fill');
+const introStatus = document.getElementById('intro-status');
+const headerEl = document.getElementById('site-header');
+const stageEl = document.getElementById('stage');
+const canvas = document.getElementById('rov-canvas');
+const railItems = [...document.querySelectorAll('[data-rail]')];
+const railProgress = document.getElementById('rail-progress');
+const hudBar = document.getElementById('hud-bar');
+const hudChapter = document.getElementById('hud-chapter');
+const hudExplode = document.getElementById('hud-explode');
+const hudScroll = document.getElementById('hud-scroll');
+const chapterSections = [...document.querySelectorAll('section[data-chapter-idx]')];
+const revealEls = [...document.querySelectorAll('[data-reveal]')];
+const calloutsLayer = document.getElementById('callouts-layer');
+const calloutEls = {
+  cover: document.querySelector('[data-callout="cover"]'),
+  thruster: document.querySelector('[data-callout="thruster"]'),
+  holder: document.querySelector('[data-callout="holder"]'),
+  core: document.querySelector('[data-callout="core"]'),
+  battery: document.querySelector('[data-callout="battery"]'),
+  sensor: document.querySelector('[data-callout="sensor"]'),
+};
+
+// Index dialog
+const indexDialog = document.getElementById('chapter-index');
+const indexLinks = [...document.querySelectorAll('#index-list a')];
+const previewImgs = [...document.querySelectorAll('.index__preview img')];
+const previewVer = document.getElementById('preview-ver');
+
+// Inspect controls
+const inspectDock = document.getElementById('inspect-dock');
+const btnInspectToggle = document.getElementById('btn-inspect-toggle');
+const btnHeroInspect = document.getElementById('btn-hero-inspect');
+const btnLaunchInspect = document.getElementById('btn-launch-inspect');
+const btnExitInspect = document.getElementById('btn-exit-inspect');
+const sliderExplode = document.getElementById('slider-explode');
+const sliderExplodeVal = document.getElementById('slider-explode-val');
+const btnAutoRotate = document.getElementById('btn-autorotate');
+const btnResetCam = document.getElementById('btn-reset-cam');
+const modeButtons = [...document.querySelectorAll('[data-mode]')];
+const partToast = document.getElementById('part-toast');
+const partToastName = document.getElementById('part-toast-name');
+
+// ---------------- Lenis Smooth Scroll ----------------
+let lenis = null;
+if (!reduceMotion && typeof window.Lenis === 'function') {
+  lenis = new window.Lenis({
+    duration: 1.1,
+    easing: (t) => 1 - Math.pow(1 - t, 3),
+    smoothWheel: true,
+    wheelMultiplier: 0.9,
+    touchMultiplier: 1.0,
+  });
+  // Handle anchor links smoothly through Lenis
+  document.querySelectorAll('a[href^="#"]').forEach((a) => {
+    a.addEventListener('click', (e) => {
+      const id = a.getAttribute('href');
+      if (!id || id === '#') return;
+      const target = document.querySelector(id);
+      if (!target) return;
+      e.preventDefault();
+      if (indexDialog.open) indexDialog.close();
+      if (isInspecting) setInspectMode(false);
+      lenis.scrollTo(target, { offset: 0, duration: 1.15 });
+    });
+  });
+}
+
+// ---------------- Three.js Setup ----------------
+const renderer = new THREE.WebGLRenderer({
+  canvas,
+  antialias: true,
+  alpha: true,
+  powerPreference: 'high-performance',
+});
+renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+renderer.setSize(window.innerWidth, window.innerHeight, false);
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.16;
+
+const scene = new THREE.Scene();
+// Subtle neutral far fog blending floor edges into minimal dark charcoal
+scene.fog = new THREE.Fog(0x0a0a0c, 2.2, 5.4);
+
+const camera = new THREE.PerspectiveCamera(35, window.innerWidth / window.innerHeight, 0.01, 20);
+camera.position.set(0.72, 0.36, 0.78);
+
+const controls = new OrbitControls(camera, canvas);
+controls.enableDamping = true;
+controls.dampingFactor = 0.065;
+controls.minDistance = 0.22;
+controls.maxDistance = 2.6;
+controls.target.set(-0.08, -0.05, 0);
+controls.enabled = false;
+controls.autoRotate = true;
+controls.autoRotateSpeed = 0.85;
+
+// Minimal Neutral Studio Environment — clean white/grey softboxes over charcoal
+// so the dark-red ROV stands out crisply with natural metallic reflections (zero red wash).
+function buildDarkStudioEnv(rendererRef) {
+  const envScene = new THREE.Scene();
+  envScene.background = new THREE.Color(0x0e0f12);
+
+  const addPanel = (w, h, color, intensity, pos, lookAt) => {
+    const mat = new THREE.MeshBasicMaterial({
+      color: new THREE.Color(color).multiplyScalar(intensity),
+      side: THREE.DoubleSide,
+    });
+    const mesh = new THREE.Mesh(new THREE.PlaneGeometry(w, h), mat);
+    mesh.position.set(pos[0], pos[1], pos[2]);
+    mesh.lookAt(lookAt[0], lookAt[1], lookAt[2]);
+    envScene.add(mesh);
+  };
+
+  // Broad overhead neutral softbox
+  addPanel(7.5, 3.0, 0xf4f4f6, 2.9, [0.3, 4.2, 0.7], [0, 0, 0]);
+  // Front-right neutral key box
+  addPanel(2.8, 3.8, 0xffffff, 2.6, [4.0, 1.8, 2.8], [0, 0, 0]);
+  // Front-left cool-grey fill box
+  addPanel(4.0, 2.8, 0xc8ccd4, 1.7, [-3.8, 1.2, 2.9], [0, 0, 0]);
+  // Rear-left crisp neutral edge strip
+  addPanel(1.9, 4.0, 0xe8eaef, 2.3, [-4.0, 1.1, -2.7], [0, 0, 0]);
+  // Rear-right soft silver rim strip
+  addPanel(2.2, 3.2, 0xd4d6dc, 1.8, [3.6, 1.0, -3.2], [0, 0, 0]);
+  // Neutral low bounce card
+  addPanel(5.0, 1.8, 0x6c7078, 0.75, [0.0, -3.2, 1.5], [0, 0, 0]);
+
+  const pmrem = new THREE.PMREMGenerator(rendererRef);
+  const tex = pmrem.fromScene(envScene, 0.04).texture;
+  envScene.traverse((o) => {
+    if (o.geometry) o.geometry.dispose();
+    if (o.material) o.material.dispose();
+  });
+  pmrem.dispose();
+  return tex;
+}
+scene.environment = buildDarkStudioEnv(renderer);
+
+// Clean neutral studio light rig — keeps dark-red ROV colors true & sharp
+const hemiLight = new THREE.HemisphereLight(0xd8dae0, 0x16161a, 0.54);
+scene.add(hemiLight);
+
+const keyLight = new THREE.DirectionalLight(0xffffff, 2.2);
+keyLight.position.set(1.6, 2.5, 1.8);
+scene.add(keyLight);
+
+const fillLight = new THREE.DirectionalLight(0xbcc0c8, 1.0);
+fillLight.position.set(-1.8, 0.7, 1.6);
+scene.add(fillLight);
+
+const rimLight = new THREE.DirectionalLight(0xeef0f4, 1.65);
+rimLight.position.set(-1.8, 1.1, -1.7);
+scene.add(rimLight);
+
+const backLight = new THREE.DirectionalLight(0xd8dce4, 1.05);
+backLight.position.set(1.3, 0.9, -2.0);
+scene.add(backLight);
+
+// Subtle telemetry radar floor
+function makeRadarFloor() {
+  const c = document.createElement('canvas');
+  c.width = 1024;
+  c.height = 1024;
+  const ctx = c.getContext('2d');
+  ctx.clearRect(0, 0, 1024, 1024);
+  const cx = 512, cy = 512;
+
+  ctx.strokeStyle = 'rgba(255, 255, 255, 0.05)';
+  ctx.lineWidth = 1;
+  [140, 260, 380].forEach((r) => {
+    ctx.beginPath();
+    ctx.arc(cx, cy, r, 0, Math.PI * 2);
+    ctx.stroke();
+  });
+
+  // Minimal hairline axis ticks
+  ctx.strokeStyle = 'rgba(255, 255, 255, 0.04)';
+  ctx.beginPath();
+  ctx.moveTo(cx - 420, cy); ctx.lineTo(cx + 420, cy);
+  ctx.moveTo(cx, cy - 420); ctx.lineTo(cx, cy + 420);
+  ctx.stroke();
+
+  const grad = ctx.createRadialGradient(cx, cy, 20, cx, cy, 420);
+  grad.addColorStop(0, 'rgba(0, 0, 0, 0.42)');
+  grad.addColorStop(0.6, 'rgba(0, 0, 0, 0.12)');
+  grad.addColorStop(1, 'rgba(0, 0, 0, 0)');
+  ctx.globalCompositeOperation = 'destination-over';
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, 1024, 1024);
+
+  const tex = new THREE.CanvasTexture(c);
+  tex.anisotropy = 4;
+  const mat = new THREE.MeshBasicMaterial({
+    map: tex,
+    transparent: true,
+    opacity: 0.48,
+    depthWrite: false,
+  });
+  const floor = new THREE.Mesh(new THREE.PlaneGeometry(1.5, 1.5), mat);
+  floor.rotation.x = -Math.PI / 2;
+  floor.position.y = -0.095;
+  return floor;
+}
+const radarFloor = makeRadarFloor();
+scene.add(radarFloor);
+
+// Ambient neutral micro-particles (very subtle depth cue)
+const particleCount = 90;
+const pGeo = new THREE.BufferGeometry();
+const pPos = new Float32Array(particleCount * 3);
+for (let i = 0; i < particleCount; i++) {
+  pPos[i * 3] = (Math.random() - 0.5) * 2.8;
+  pPos[i * 3 + 1] = (Math.random() - 0.5) * 1.4;
+  pPos[i * 3 + 2] = (Math.random() - 0.5) * 2.8;
+}
+pGeo.setAttribute('position', new THREE.BufferAttribute(pPos, 3));
+const pMat = new THREE.PointsMaterial({
+  color: 0xa6a8b0,
+  size: 0.0045,
+  transparent: true,
+  opacity: 0.14,
+  depthWrite: false,
+});
+const particles = new THREE.Points(pGeo, pMat);
+scene.add(particles);
+
+// ---------------- Model Loading & Explode Rig ----------------
+const rovPivot = new THREE.Group();
+scene.add(rovPivot);
+
+let rovRoot = null;
+const explodeEntries = []; // { node, origLocal, worldDir, offsetMag, delay, parentGroup }
+const guideLinesGroup = new THREE.Group();
+rovPivot.add(guideLinesGroup);
+let guideLinePairs = []; // { lineMat, posAttr, startWorldLocalToPivot, node }
+const meshMeta = new Map(); // mesh.uuid -> { origMat, origColor, isAcrylic, isOuter, label }
+const pickableMeshes = [];
+const calloutAnchors = {}; // key -> THREE.Object3D
+
+let isInspecting = false;
+let currentRenderMode = 'solid';
+let currentExplode = 0;
+let targetExplode = 0;
+let currentCoreReveal = 0; // fades outer frame slightly in Chapter 05
+let selectedMesh = null;
+let selectedOrigEmissive = 0;
+let partToastTimer = 0;
+
+function norm(name) {
+  return (name || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+}
+
+function cleanLabel(name) {
+  return (name || 'Assembly Component')
+    .replace(/^=>\[.*?\]$/, 'Hull Sub-Component')
+    .replace(/^01168$/, 'Dorsal Mount Bracket')
+    .replace(/^01122$/, 'Acrylic Pressure Tube')
+    .replace(/_+/g, ' ')
+    .replace(/(\d+)$/, ' #$1')
+    .trim();
+}
+
+function tuneMaterial(mat) {
+  const nm = (mat.name || '').toLowerCase();
+  const c = mat.color ? mat.color.clone() : new THREE.Color(0.62, 0.64, 0.66);
+
+  // Acrylic clear (mat_1) — crisp neutral optical glass (no red/pink tint)
+  if (nm === 'mat_1') {
+    const phys = new THREE.MeshPhysicalMaterial({
+      name: mat.name,
+      color: new THREE.Color(0xdce6f0),
+      metalness: 0.04,
+      roughness: 0.06,
+      clearcoat: 1.0,
+      clearcoatRoughness: 0.05,
+      envMapIntensity: 0.88,
+      transparent: true,
+      opacity: 0.17,
+      depthWrite: false,
+      side: THREE.DoubleSide,
+    });
+    return { mat: phys, isAcrylic: true };
+  }
+
+  // Frame, guards & clamp rings (mat_3) — clean anodized crimson (true dark red)
+  if (nm === 'mat_3') {
+    return {
+      mat: new THREE.MeshStandardMaterial({
+        name: mat.name,
+        color: new THREE.Color(0x941a20),
+        metalness: 0.42,
+        roughness: 0.3,
+        envMapIntensity: 0.95,
+      }),
+      isAcrylic: false,
+    };
+  }
+
+  // Internal 4500_orange pack (mat_7) — true satin industrial orange
+  if (nm === 'mat_7') {
+    return {
+      mat: new THREE.MeshStandardMaterial({
+        name: mat.name,
+        color: new THREE.Color(0xd85c14),
+        metalness: 0.1,
+        roughness: 0.4,
+        envMapIntensity: 0.65,
+      }),
+      isAcrylic: false,
+    };
+  }
+
+  // Hall Sensor accent (mat_11) — crisp technical yellow
+  if (nm === 'mat_11') {
+    return {
+      mat: new THREE.MeshStandardMaterial({
+        name: mat.name,
+        color: new THREE.Color(0xdcc228),
+        metalness: 0.2,
+        roughness: 0.35,
+        envMapIntensity: 0.7,
+      }),
+      isAcrylic: false,
+    };
+  }
+
+  // C-channel aluminum struts (mat_8) — clean brushed gunmetal silver (no warm tint)
+  if (nm === 'mat_8') {
+    return {
+      mat: new THREE.MeshStandardMaterial({
+        name: mat.name,
+        color: new THREE.Color(0x9096a0),
+        metalness: 0.78,
+        roughness: 0.28,
+        envMapIntensity: 0.95,
+      }),
+      isAcrylic: false,
+    };
+  }
+
+  // Thrusters & dark collars (mat_0, mat_4, mat_6, mat_9) — true neutral satin charcoal-black
+  if (nm === 'mat_0' || nm === 'mat_4' || nm === 'mat_6' || nm === 'mat_9') {
+    return {
+      mat: new THREE.MeshStandardMaterial({
+        name: mat.name,
+        color: new THREE.Color(nm === 'mat_4' ? 0x1d1f24 : 0x262930),
+        metalness: 0.54,
+        roughness: 0.34,
+        envMapIntensity: 0.98,
+      }),
+      isAcrylic: false,
+    };
+  }
+
+  // Fasteners, steel pods & neutral hardware — pure untinted brushed stainless steel
+  const lum = c.r * 0.299 + c.g * 0.587 + c.b * 0.114;
+  c.setRGB(lum, lum, lum).multiplyScalar(lum > 0.5 ? 0.85 : 0.95);
+  return {
+    mat: new THREE.MeshStandardMaterial({
+      name: mat.name,
+      color: c,
+      metalness: lum > 0.3 ? 0.82 : 0.5,
+      roughness: 0.27,
+      envMapIntensity: 0.95,
+    }),
+    isAcrylic: false,
+  };
+}
+
+function getExplodeOffsetWorld(name, worldCtr) {
+  const n = norm(name);
+  const sx = worldCtr.x >= 0 ? 1 : -1;
+  const sy = worldCtr.y >= 0 ? 1 : -1;
+  const sz = worldCtr.z >= 0 ? 1 : -1;
+
+  // Inner EL_HOUSING parts
+  if (n.includes('endcap3mm')) return { vec: new THREE.Vector3(0.20, 0, 0), delay: 0.08 };
+  if (n.includes('endcap241126')) return { vec: new THREE.Vector3(-0.20, 0, 0), delay: 0.08 };
+  if (n.includes('4500orange')) return { vec: new THREE.Vector3(-0.02, -0.095, 0), delay: 0.28 };
+  if (n.includes('hallsensor')) return { vec: new THREE.Vector3(-0.03, 0.115, 0), delay: 0.30 };
+  if (n.includes('component13')) return { vec: new THREE.Vector3(0, 0.055, 0), delay: 0.24 };
+  if (n.startsWith('plate')) return { vec: new THREE.Vector3(0.035, -0.035, 0), delay: 0.20 };
+
+  // Outer armor & frame
+  if (n.includes('sidecoversharp')) {
+    return { vec: new THREE.Vector3(sx * 0.175, 0.0, sz * 0.175), delay: 0.0 };
+  }
+  if (n.startsWith('u2mini')) {
+    if (Math.abs(worldCtr.x) > 0.12) {
+      // Corner horizontal thrusters
+      return { vec: new THREE.Vector3(sx * 0.125, 0.015 * sy, sz * 0.125), delay: 0.05 };
+    }
+    // Inner vertical heave thrusters
+    return { vec: new THREE.Vector3(sx * 0.045, -0.095, sz * 0.115), delay: 0.12 };
+  }
+  if (n.startsWith('arm')) {
+    return { vec: new THREE.Vector3(0, sy * 0.145, sz * 0.065), delay: 0.04 };
+  }
+  if (n.startsWith('holdermain')) {
+    return { vec: new THREE.Vector3(worldCtr.x * 0.22, sy * 0.13, 0), delay: 0.14 };
+  }
+  if (n.startsWith('component18')) {
+    return { vec: new THREE.Vector3(worldCtr.x * 0.32, 0.04, 0), delay: 0.22 };
+  }
+  if (n.startsWith('cchannel')) {
+    return { vec: new THREE.Vector3(sx * 0.05, 0.035, sz * 0.095), delay: 0.16 };
+  }
+  if (n.includes('component72')) {
+    return { vec: new THREE.Vector3(-0.02, 0.185, 0), delay: 0.10 };
+  }
+  if (n.includes('01168')) {
+    return { vec: new THREE.Vector3(-0.02, 0.145, 0), delay: 0.14 };
+  }
+  if (n.includes('screw') || n.startsWith('nut')) {
+    return { vec: new THREE.Vector3(sx * 0.08, sy * 0.175, sz * 0.08), delay: 0.02 };
+  }
+  return null;
+}
+
+const loader = new GLTFLoader();
+loader.load(
+  'assets/models/rov.glb',
+  (gltf) => {
+    rovRoot = gltf.scene;
+    rovPivot.add(rovRoot);
+
+    // Upgrade materials once per shared material name
+    const matCache = new Map();
+    const outerKeywords = ['sidecover', 'arm', 'holdermain', 'cchannel', 'component18', 'component72'];
+
+    rovRoot.traverse((obj) => {
+      if (!obj.isMesh) return;
+      const orig = obj.material;
+      const key = orig.name || orig.uuid;
+      let tuned = matCache.get(key);
+      if (!tuned) {
+        tuned = tuneMaterial(orig);
+        matCache.set(key, tuned);
+      }
+      const ancestorNames = [];
+      let p = obj;
+      while (p && p !== rovRoot) {
+        ancestorNames.push(p.name || '');
+        p = p.parent;
+      }
+      const isOuter = ancestorNames.some((nm) => {
+        const k = norm(nm);
+        return outerKeywords.some((kw) => k.includes(kw));
+      });
+      const matInstance = tuned.mat.clone();
+      obj.material = matInstance;
+      obj.castShadow = false;
+      obj.receiveShadow = false;
+
+      if (tuned.isAcrylic) {
+        obj.renderOrder = 10;
+      }
+
+      meshMeta.set(obj.uuid, {
+        mesh: obj,
+        origColor: matInstance.color.clone(),
+        origOpacity: matInstance.opacity,
+        origTransparent: matInstance.transparent,
+        origDepthWrite: matInstance.depthWrite,
+        isAcrylic: tuned.isAcrylic,
+        isOuter,
+        label: cleanLabel(ancestorNames[0] || obj.name),
+      });
+      pickableMeshes.push(obj);
+    });
+
+    // Update matrices before measuring world centroids
+    rovPivot.updateMatrixWorld(true);
+
+    // Collect top-level parts + EL_HOUSING children for clean engineering disassembly
+    const assemblyNodes = [];
+    rovRoot.children.forEach((child) => {
+      const ck = norm(child.name);
+      if (ck.includes('rovmanmetalsharp')) {
+        child.children.forEach((sub) => {
+          if (norm(sub.name).includes('elhousing')) {
+            sub.children.forEach((coreSub) => assemblyNodes.push(coreSub));
+          } else {
+            assemblyNodes.push(sub);
+          }
+        });
+      } else if (ck.includes('elhousing')) {
+        child.children.forEach((coreSub) => assemblyNodes.push(coreSub));
+      } else {
+        assemblyNodes.push(child);
+      }
+    });
+
+    const box = new THREE.Box3();
+    const ctr = new THREE.Vector3();
+    const guideMat = new THREE.LineBasicMaterial({
+      color: 0xd4353d,
+      transparent: true,
+      opacity: 0,
+      depthWrite: false,
+    });
+
+    assemblyNodes.forEach((node) => {
+      const nm = node.name || '';
+      const nk = norm(nm);
+      box.setFromObject(node);
+      if (box.isEmpty()) return;
+      box.getCenter(ctr);
+
+      // Save key callout anchor objects (works with sanitized GLTF node names)
+      if (nk.includes('sidecoversharp') && !calloutAnchors.cover && ctr.x > 0 && ctr.z > 0) {
+        calloutAnchors.cover = node;
+      }
+      if (nk.startsWith('u2mini') && !calloutAnchors.thruster && ctr.x > 0.12 && ctr.z > 0.12) {
+        calloutAnchors.thruster = node;
+      }
+      if (nk.startsWith('holdermain') && !calloutAnchors.holder && ctr.y > 0 && Math.abs(ctr.x) < 0.05) {
+        calloutAnchors.holder = node;
+      }
+      if (nk.includes('endcap3mm')) calloutAnchors.core = node;
+      if (nk.includes('4500orange')) calloutAnchors.battery = node;
+      if (nk.includes('hallsensor')) calloutAnchors.sensor = node;
+
+      const spec = getExplodeOffsetWorld(nm, ctr);
+      if (!spec) return;
+
+      // Convert world offset vector into node.parent's local space so mirror/rotated parents stay exact
+      const origWorld = new THREE.Vector3();
+      node.getWorldPosition(origWorld);
+      const targetWorld = origWorld.clone().add(spec.vec);
+      const origLocal = node.position.clone();
+      const targetLocal = node.parent.worldToLocal(targetWorld.clone());
+      const localDelta = targetLocal.sub(origLocal);
+
+      explodeEntries.push({
+        node,
+        origLocal,
+        localDelta,
+        delay: spec.delay,
+      });
+
+      // Add subtle guide line for major components (skip tiny screws/nuts)
+      if (!nk.includes('screw') && !nk.startsWith('nut') && !nk.startsWith('component18') && !nk.startsWith('cchannel')) {
+        const startLocal = rovPivot.worldToLocal(ctr.clone());
+        const arr = new Float32Array([
+          startLocal.x, startLocal.y, startLocal.z,
+          startLocal.x, startLocal.y, startLocal.z,
+        ]);
+        const g = new THREE.BufferGeometry();
+        g.setAttribute('position', new THREE.BufferAttribute(arr, 3));
+        const line = new THREE.Line(g, guideMat);
+        guideLinesGroup.add(line);
+        guideLinePairs.push({
+          posAttr: g.getAttribute('position'),
+          origCtr: startLocal.clone(),
+          node,
+          localBoxCenter: node.worldToLocal(ctr.clone()),
+        });
+      }
+    });
+
+    guideLinesGroup.userData.mat = guideMat;
+
+    // Finish intro loader cleanly
+    introFill.style.transform = 'scaleX(1)';
+    introStatus.textContent = 'Ready · 461,908 triangles';
+    setTimeout(() => {
+      introEl.classList.add('is-done');
+    }, 320);
+
+    // Trigger initial layout read
+    onScrollUpdate();
+  },
+  (evt) => {
+    if (evt.total) {
+      const pct = Math.min(99, Math.round((evt.loaded / evt.total) * 100));
+      introFill.style.transform = `scaleX(${pct / 100})`;
+      introStatus.textContent = `Loading 3D assembly · ${pct}%`;
+    } else {
+      const mb = (evt.loaded / (1024 * 1024)).toFixed(1);
+      introStatus.textContent = `Streaming 3D assembly · ${mb} MB`;
+    }
+  },
+  (err) => {
+    console.error('GLB load failed:', err);
+    introStatus.textContent = 'Could not load rov.glb — serve via local HTTP server.';
+  }
+);
+
+// ---------------- Render Modes & Explode Application ----------------
+function applyExplode(amount) {
+  for (let i = 0; i < explodeEntries.length; i++) {
+    const e = explodeEntries[i];
+    const localT = smoothstep(e.delay * 0.65, 1.0 - (0.3 - e.delay) * 0.35, amount);
+    e.node.position.copy(e.origLocal).addScaledVector(e.localDelta, localT);
+  }
+
+  // Update guide lines connecting assembled center to exploded center
+  const gMat = guideLinesGroup.userData.mat;
+  if (gMat) {
+    const show = smoothstep(0.06, 0.25, amount) * (currentRenderMode === 'solid' ? 0.38 : 0.2);
+    gMat.opacity = show;
+    guideLinesGroup.visible = show > 0.01;
+    if (guideLinesGroup.visible) {
+      const tmpW = new THREE.Vector3();
+      for (let i = 0; i < guideLinePairs.length; i++) {
+        const pair = guideLinePairs[i];
+        tmpW.copy(pair.localBoxCenter);
+        pair.node.localToWorld(tmpW);
+        const endL = rovPivot.worldToLocal(tmpW);
+        pair.posAttr.setXYZ(1, endL.x, endL.y, endL.z);
+        pair.posAttr.needsUpdate = true;
+      }
+    }
+  }
+}
+
+function applyMaterialMode(mode, coreFade = 0) {
+  meshMeta.forEach((meta) => {
+    const mat = meta.mesh.material;
+    const prevTrans = mat.transparent;
+
+    if (mode === 'wireframe') {
+      mat.wireframe = true;
+      mat.transparent = true;
+      mat.opacity = meta.isAcrylic ? 0.25 : 0.72;
+      mat.depthWrite = false;
+      mat.color.setHex(meta.isAcrylic ? 0xe06c72 : meta.isOuter ? 0xc4232b : 0xff7a80);
+    } else {
+      mat.wireframe = false;
+      mat.color.copy(meta.origColor);
+
+      if (mode === 'xray') {
+        if (meta.isAcrylic) {
+          mat.transparent = true;
+          mat.opacity = 0.08;
+          mat.depthWrite = false;
+        } else if (meta.isOuter) {
+          mat.transparent = true;
+          mat.opacity = 0.22;
+          mat.depthWrite = false;
+        } else {
+          mat.transparent = false;
+          mat.opacity = 1.0;
+          mat.depthWrite = true;
+        }
+      } else {
+        // Solid mode (with subtle outer fade during Pressure Core chapter)
+        if (meta.isAcrylic) {
+          mat.transparent = true;
+          mat.opacity = lerp(meta.origOpacity, 0.14, coreFade);
+          mat.depthWrite = false;
+        } else if (meta.isOuter && coreFade > 0.01) {
+          mat.transparent = true;
+          mat.opacity = lerp(1.0, 0.28, coreFade);
+          mat.depthWrite = coreFade < 0.2;
+        } else {
+          mat.transparent = meta.origTransparent;
+          mat.opacity = meta.origOpacity;
+          mat.depthWrite = meta.origDepthWrite;
+        }
+      }
+    }
+
+    if (mat.transparent !== prevTrans) {
+      mat.needsUpdate = true;
+    }
+  });
+}
+
+// ---------------- Scroll Choreography (Asymmetric Split Framing) ----------------
+// Targets are offset cleanly so the ROV sits in the open canvas opposite editorial copy.
+const CAM_KEYS = [
+  // 01 Hero: ROV framed cleanly upper-right, leaving open lower-left for title
+  { pos: new THREE.Vector3(0.68, 0.34, 0.80), target: new THREE.Vector3(-0.08, -0.055, -0.02) },
+  // 02 At a Glance: elevated architectural top-3/4, bottom clear for metric bar
+  { pos: new THREE.Vector3(0.06, 0.92, 0.44), target: new THREE.Vector3(0.0, -0.08, 0.0) },
+  // 03 Explode Start: wide framed view
+  { pos: new THREE.Vector3(0.86, 0.48, 0.96), target: new THREE.Vector3(-0.06, -0.02, 0.0) },
+  // 03 Explode End: sweeping rear-angle full disassembly
+  { pos: new THREE.Vector3(-0.68, 0.46, 0.94), target: new THREE.Vector3(-0.04, 0.0, 0.0) },
+  // 04 Propulsion & Frame: ROV corner occupies LEFT 60% while copy sits RIGHT
+  { pos: new THREE.Vector3(0.46, 0.18, 0.58), target: new THREE.Vector3(0.24, 0.0, 0.12) },
+  // 05 Pressure Core: Acrylic tube occupies RIGHT 60% while copy sits LEFT
+  { pos: new THREE.Vector3(0.44, 0.18, 0.44), target: new THREE.Vector3(-0.09, -0.01, -0.02) },
+  // 06 Inspect Reassembly: centered showcase above bottom dock prompt
+  { pos: new THREE.Vector3(0.68, 0.34, 0.76), target: new THREE.Vector3(0.0, -0.075, 0.0) },
+];
+
+const desiredCamPos = CAM_KEYS[0].pos.clone();
+const desiredTarget = CAM_KEYS[0].target.clone();
+let activeChapterIdx = 0;
+let overallScrollPct = 0;
+let stageDimmed = false;
+
+function sectionProgress(el) {
+  const r = el.getBoundingClientRect();
+  const total = Math.max(1, r.height - window.innerHeight);
+  return clamp(-r.top / total, 0, 1);
+}
+
+function sectionPresence(el) {
+  const r = el.getBoundingClientRect();
+  const vh = window.innerHeight;
+  return r.top < vh * 0.62 && r.bottom > vh * 0.38;
+}
+
+function onScrollUpdate() {
+  const y = window.scrollY;
+  const maxScroll = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
+  overallScrollPct = clamp(y / maxScroll, 0, 1);
+
+  headerEl.classList.toggle('is-scrolled', y > 32);
+  railProgress.style.transform = `scaleY(${overallScrollPct})`;
+  hudScroll.textContent = `${Math.round(overallScrollPct * 100)}%`;
+
+  // Determine active chapter
+  let current = 0;
+  for (let i = 0; i < chapterSections.length; i++) {
+    if (sectionPresence(chapterSections[i])) {
+      current = i;
+      break;
+    }
+    const r = chapterSections[i].getBoundingClientRect();
+    if (r.top <= window.innerHeight * 0.4) current = i;
+  }
+
+  if (current !== activeChapterIdx) {
+    activeChapterIdx = current;
+    hudChapter.textContent = chapterSections[current].dataset.chapterName || '';
+    railItems.forEach((el, idx) => el.classList.toggle('is-active', idx === current));
+    indexLinks.forEach((el, idx) => el.classList.toggle('is-active', idx === current));
+  }
+
+  // Dim 3D stage behind solid Evolution & Specs sections
+  const evoEl = document.getElementById('evolution');
+  const evoRect = evoEl.getBoundingClientRect();
+  stageDimmed = !isInspecting && evoRect.top < window.innerHeight * 0.65;
+  stageEl.classList.toggle('is-dimmed', stageDimmed);
+  hudBar.classList.toggle('is-hidden', stageDimmed || isInspecting);
+  calloutsLayer.style.opacity = stageDimmed || isInspecting ? '0' : '1';
+
+  // Reveal overlay text panels
+  revealEls.forEach((el) => {
+    const r = el.getBoundingClientRect();
+    if (r.top < window.innerHeight * 0.88 && r.bottom > window.innerHeight * 0.08) {
+      el.classList.add('is-in');
+    } else if (r.top > window.innerHeight * 1.05 || r.bottom < -window.innerHeight * 0.2) {
+      el.classList.remove('is-in');
+    }
+  });
+
+  if (isInspecting) return;
+
+  // Compute scroll-driven camera & explode targets
+  const sHero = document.getElementById('hero');
+  const sGlance = document.getElementById('glance');
+  const sExplode = document.getElementById('exploded');
+  const sProp = document.getElementById('propulsion');
+  const sCore = document.getElementById('core');
+  const sInspect = document.getElementById('inspect');
+
+  const vh = window.innerHeight;
+  const rGlance = sGlance.getBoundingClientRect();
+  const rExplode = sExplode.getBoundingClientRect();
+  const rProp = sProp.getBoundingClientRect();
+  const rCore = sCore.getBoundingClientRect();
+  const rInspect = sInspect.getBoundingClientRect();
+
+  // Default hero
+  desiredCamPos.copy(CAM_KEYS[0].pos);
+  desiredTarget.copy(CAM_KEYS[0].target);
+  let exp = 0;
+  let coreFade = 0;
+
+  // Transition 01 -> 02 (Hero -> Glance)
+  if (rGlance.top < vh) {
+    const t = smoothstep(vh, 0, rGlance.top);
+    desiredCamPos.lerpVectors(CAM_KEYS[0].pos, CAM_KEYS[1].pos, t);
+    desiredTarget.lerpVectors(CAM_KEYS[0].target, CAM_KEYS[1].target, t);
+  }
+
+  // Transition 02 -> 03 Start
+  if (rExplode.top < vh) {
+    const tEnter = smoothstep(vh, 0, rExplode.top);
+    desiredCamPos.lerpVectors(CAM_KEYS[1].pos, CAM_KEYS[2].pos, tEnter);
+    desiredTarget.lerpVectors(CAM_KEYS[1].target, CAM_KEYS[2].target, tEnter);
+    exp = lerp(0, 0.14, tEnter);
+
+    // Scrub inside tall 03 Explode section
+    if (rExplode.top <= 0) {
+      const p = sectionProgress(sExplode);
+      // Bell-to-full explode curve so user lingers at full disassembly
+      exp = smoothstep(0.0, 0.58, p);
+      desiredCamPos.lerpVectors(CAM_KEYS[2].pos, CAM_KEYS[3].pos, p);
+      desiredTarget.lerpVectors(CAM_KEYS[2].target, CAM_KEYS[3].target, p);
+    }
+  }
+
+  // Transition 03 -> 04 Propulsion & Frame
+  if (rProp.top < vh) {
+    const t = smoothstep(vh, 0, rProp.top);
+    desiredCamPos.lerpVectors(CAM_KEYS[3].pos, CAM_KEYS[4].pos, t);
+    desiredTarget.lerpVectors(CAM_KEYS[3].target, CAM_KEYS[4].target, t);
+    exp = lerp(exp, 0.22, t);
+    if (rProp.top <= 0) {
+      const p = sectionProgress(sProp);
+      exp = lerp(0.22, 0.04, p);
+    }
+  }
+
+  // Transition 04 -> 05 Pressure Core
+  if (rCore.top < vh) {
+    const t = smoothstep(vh, 0, rCore.top);
+    desiredCamPos.lerpVectors(CAM_KEYS[4].pos, CAM_KEYS[5].pos, t);
+    desiredTarget.lerpVectors(CAM_KEYS[4].target, CAM_KEYS[5].target, t);
+    exp = lerp(exp, 0.0, t);
+    coreFade = t * 0.88;
+  }
+
+  // Transition 05 -> 06 Inspect Reassembly
+  if (rInspect.top < vh) {
+    const t = smoothstep(vh, 0, rInspect.top);
+    desiredCamPos.lerpVectors(CAM_KEYS[5].pos, CAM_KEYS[6].pos, t);
+    desiredTarget.lerpVectors(CAM_KEYS[5].target, CAM_KEYS[6].target, t);
+    exp = 0;
+    coreFade = lerp(0.88, 0.0, t);
+  }
+
+  targetExplode = exp;
+  currentCoreReveal = coreFade;
+}
+
+window.addEventListener('scroll', onScrollUpdate, { passive: true });
+window.addEventListener('resize', () => {
+  camera.aspect = window.innerWidth / window.innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(window.innerWidth, window.innerHeight, false);
+  onScrollUpdate();
+});
+
+// ---------------- Callout Pin Projection ----------------
+const projVec = new THREE.Vector3();
+function updateCallouts() {
+  if (isInspecting || stageDimmed || !rovRoot) {
+    Object.values(calloutEls).forEach((el) => el && el.classList.remove('is-visible'));
+    return;
+  }
+
+  const showExplodePins = activeChapterIdx === 2 && currentExplode > 0.28;
+  const showPropPins = activeChapterIdx === 3;
+  const showCorePins = activeChapterIdx === 4;
+
+  const pinVisibility = {
+    cover: showExplodePins || showPropPins,
+    thruster: showExplodePins || showPropPins,
+    holder: showExplodePins,
+    core: showExplodePins || showCorePins,
+    battery: showCorePins || (showExplodePins && currentExplode > 0.55),
+    sensor: showCorePins || (showExplodePins && currentExplode > 0.55),
+  };
+
+  const w = window.innerWidth;
+  const h = window.innerHeight;
+  const box = new THREE.Box3();
+
+  Object.entries(calloutEls).forEach(([key, el]) => {
+    if (!el) return;
+    const anchor = calloutAnchors[key];
+    const vis = Boolean(pinVisibility[key] && anchor);
+    el.classList.toggle('is-visible', vis);
+    if (!vis) return;
+
+    box.setFromObject(anchor);
+    box.getCenter(projVec);
+    projVec.project(camera);
+    if (projVec.z > 1) {
+      el.classList.remove('is-visible');
+      return;
+    }
+    const sx = clamp((projVec.x * 0.5 + 0.5) * w, 24, w - 210);
+    const sy = clamp((-projVec.y * 0.5 + 0.5) * h, 88, h - 72);
+    el.style.transform = `translate3d(${sx.toFixed(1)}px, ${sy.toFixed(1)}px, 0) translate(-5px, -50%)`;
+  });
+}
+
+// ---------------- Inspect Mode & Raycasting ----------------
+function setInspectMode(enable) {
+  isInspecting = enable;
+  stageEl.classList.toggle('is-interactive', enable);
+  stageEl.classList.toggle('is-dimmed', enable ? false : stageDimmed);
+  inspectDock.classList.toggle('is-open', enable);
+  hudBar.classList.toggle('is-hidden', enable || stageDimmed);
+  btnInspectToggle.classList.toggle('btn--active', enable);
+  btnInspectToggle.setAttribute('aria-pressed', String(enable));
+  btnInspectToggle.textContent = enable ? 'Exit Inspect' : 'Inspect 3D';
+  controls.enabled = enable;
+
+  if (enable) {
+    if (lenis) lenis.stop();
+    document.body.style.overflow = 'hidden';
+    controls.target.copy(desiredTarget);
+    currentCoreReveal = 0;
+    applyMaterialMode(currentRenderMode, 0);
+    sliderExplode.value = String(Math.round(currentExplode * 100));
+    sliderExplodeVal.textContent = `${Math.round(currentExplode * 100)}%`;
+  } else {
+    if (lenis) lenis.start();
+    document.body.style.overflow = '';
+    partToast.classList.remove('is-open');
+    clearSelection();
+    onScrollUpdate();
+  }
+}
+
+[btnInspectToggle, btnHeroInspect, btnLaunchInspect].forEach((b) => {
+  b?.addEventListener('click', () => {
+    if (b === btnInspectToggle) setInspectMode(!isInspecting);
+    else setInspectMode(true);
+  });
+});
+btnExitInspect.addEventListener('click', () => setInspectMode(false));
+
+sliderExplode.addEventListener('input', () => {
+  const val = Number(sliderExplode.value);
+  targetExplode = val / 100;
+  sliderExplodeVal.textContent = `${val}%`;
+});
+
+modeButtons.forEach((btn) => {
+  btn.addEventListener('click', () => {
+    currentRenderMode = btn.dataset.mode;
+    modeButtons.forEach((b) => b.classList.toggle('is-active', b === btn));
+    applyMaterialMode(currentRenderMode, 0);
+  });
+});
+
+btnAutoRotate.addEventListener('click', () => {
+  controls.autoRotate = !controls.autoRotate;
+  btnAutoRotate.classList.toggle('is-active', controls.autoRotate);
+});
+
+btnResetCam.addEventListener('click', () => {
+  camera.position.set(0.68, 0.34, 0.76);
+  controls.target.set(0, -0.01, 0);
+  controls.update();
+});
+
+// Raycast part picking inside Inspect Mode
+const raycaster = new THREE.Raycaster();
+const pointer = new THREE.Vector2();
+let downPos = { x: 0, y: 0 };
+
+function clearSelection() {
+  if (selectedMesh && selectedMesh.material && selectedMesh.material.emissive) {
+    selectedMesh.material.emissive.setHex(selectedOrigEmissive);
+    selectedMesh.material.emissiveIntensity = 0;
+  }
+  selectedMesh = null;
+}
+
+canvas.addEventListener('pointerdown', (e) => {
+  downPos = { x: e.clientX, y: e.clientY };
+});
+
+canvas.addEventListener('pointerup', (e) => {
+  if (!isInspecting || !rovRoot) return;
+  if (Math.hypot(e.clientX - downPos.x, e.clientY - downPos.y) > 5) return; // dragged
+
+  pointer.x = (e.clientX / window.innerWidth) * 2 - 1;
+  pointer.y = -(e.clientY / window.innerHeight) * 2 + 1;
+  raycaster.setFromCamera(pointer, camera);
+  const hits = raycaster.intersectObjects(pickableMeshes, false);
+
+  clearSelection();
+  if (hits.length > 0) {
+    const mesh = hits[0].object;
+    const meta = meshMeta.get(mesh.uuid);
+    if (mesh.material && mesh.material.emissive) {
+      selectedOrigEmissive = mesh.material.emissive.getHex();
+      mesh.material.emissive.setHex(0xe0353d);
+      mesh.material.emissiveIntensity = 0.6;
+      selectedMesh = mesh;
+    }
+    partToastName.textContent = meta ? meta.label : cleanLabel(mesh.name);
+    partToast.classList.add('is-open');
+    clearTimeout(partToastTimer);
+    partToastTimer = setTimeout(() => partToast.classList.remove('is-open'), 3200);
+  }
+});
+
+// ---------------- Chapter Index Dialog ----------------
+document.getElementById('btn-open-index').addEventListener('click', () => {
+  indexDialog.showModal();
+  if (lenis) lenis.stop();
+});
+document.getElementById('btn-close-index').addEventListener('click', () => {
+  indexDialog.close();
+});
+indexDialog.addEventListener('close', () => {
+  if (lenis && !isInspecting) lenis.start();
+});
+indexDialog.addEventListener('click', (e) => {
+  if (e.target === indexDialog) indexDialog.close();
+});
+document.querySelectorAll('[data-close-nav]').forEach((a) => {
+  a.addEventListener('click', () => indexDialog.close());
+});
+
+const previewLabels = [
+  'VERSION 01 · INITIAL CONCEPT',
+  'VERSION 02 · REFINED BODY',
+  'VERSION 03 · STRUCTURAL DETAIL',
+  'VERSION 04 · LATEST FRAME',
+];
+indexLinks.forEach((link) => {
+  link.addEventListener('mouseenter', () => {
+    const pIdx = Number(link.dataset.preview);
+    previewImgs.forEach((img, i) => img.classList.toggle('is-on', i === pIdx));
+    previewVer.textContent = previewLabels[pIdx] || previewLabels[3];
+  });
+});
+
+// Escape closes inspect mode
+window.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape' && isInspecting) setInspectMode(false);
+});
+
+// ---------------- Design Evolution Interactive Section ----------------
+const EVO_DATA = [
+  {
+    ver: 'VERSION 01 · INITIAL CONCEPT',
+    title: 'Concept layout',
+    img: 'assets/evolution/v1.webp',
+    shortLbl: 'V01 · Concept',
+    accentCyan: true,
+    desc: 'Establishes the baseline cylindrical pressure vessel, front camera dome, four curved white outrigger arms, and initial thruster layout around the exposed center tube.',
+    points: [
+      'Open cylindrical mid-section showing internal green battery volume',
+      'Four tapered curved arms holding perimeter thruster pods',
+      'Minimal rear seal and dome-mounted front electronics',
+    ],
+  },
+  {
+    ver: 'VERSION 02 · REFINED BODY',
+    title: 'Body refinement',
+    img: 'assets/evolution/v2.webp',
+    shortLbl: 'V02 · Refined',
+    accentCyan: false,
+    desc: 'Replaces the narrow outrigger arms with a cohesive crimson fairing body, integrating vertical thruster shrouds tightly into the main hull silhouette.',
+    points: [
+      'Wrap-around red hydrodynamic shell protecting both sides of the hull',
+      'Integrated circular shrouds for vertical heave thrusters',
+      'Rear body transitions smoothly around the outer corner mounts',
+    ],
+  },
+  {
+    ver: 'VERSION 03 · STRUCTURAL DETAIL',
+    title: 'Integrated detailing',
+    img: 'assets/evolution/v3.webp',
+    shortLbl: 'V03 · Detailed',
+    accentCyan: true,
+    desc: 'Adds mechanical fastener patterns, mounting ports, and dual-tone white/black body detailing across the hull fairings while refining the forward electronics bay.',
+    points: [
+      'Explicit upper-deck mounting and fastener hole array added',
+      'Thicker corner thruster rings with flat dual-color side caps',
+      'Refined forward bay packaging for onboard control electronics',
+    ],
+  },
+  {
+    ver: 'VERSION 04 · LATEST FRAME',
+    title: 'Frame redesign',
+    img: 'assets/evolution/v4.webp',
+    shortLbl: 'V04 · Latest',
+    accentCyan: false,
+    desc: 'Transitions from a solid outer shell into a lightweight, sharp-edged metal exoskeleton frame with angled corner thruster guards, modular C-channel cross bracing, and clamping rings around the transparent pressure vessel.',
+    points: [
+      'Skeletonized twin-plate arm geometry reduces closed fairing surface area',
+      'Dedicated SIDE_COVER_SHARP corner armor shields horizontal thrusters',
+      'Six HOLDER_MAIN rings & C-channel struts tie hull and frame rigidly together',
+    ],
+  },
+];
+
+const evoCards = [...document.querySelectorAll('[data-evo]')];
+const compareRange = document.getElementById('compare-range');
+const compareBefore = document.getElementById('compare-before');
+const compareHandle = document.getElementById('compare-handle');
+const compareLeftLbl = document.getElementById('compare-left-lbl');
+const compareButtons = [...document.querySelectorAll('[data-compare]')];
+const evoNoteVer = document.getElementById('evo-note-ver');
+const evoNoteTitle = document.getElementById('evo-note-title');
+const evoNoteDesc = document.getElementById('evo-note-desc');
+const evoNoteList = document.getElementById('evo-note-list');
+const evoSq = document.getElementById('evo-sq');
+
+function setCompareSource(idx) {
+  const d = EVO_DATA[idx];
+  if (!d) return;
+  compareBefore.src = d.img;
+  compareLeftLbl.textContent = d.shortLbl;
+  compareButtons.forEach((b) => b.classList.toggle('is-active', Number(b.dataset.compare) === idx));
+}
+
+function updateCompareSplit(pct) {
+  compareBefore.style.clipPath = `inset(0 ${100 - pct}% 0 0)`;
+  compareHandle.style.left = `${pct}%`;
+}
+compareRange.addEventListener('input', () => updateCompareSplit(Number(compareRange.value)));
+compareButtons.forEach((b) => b.addEventListener('click', () => setCompareSource(Number(b.dataset.compare))));
+
+evoCards.forEach((card) => {
+  card.addEventListener('click', () => {
+    const idx = Number(card.dataset.evo);
+    const d = EVO_DATA[idx];
+    evoCards.forEach((c) => {
+      const sel = c === card;
+      c.classList.toggle('is-selected', sel);
+      c.setAttribute('aria-selected', String(sel));
+    });
+    evoNoteVer.textContent = d.ver;
+    evoNoteTitle.textContent = d.title;
+    evoNoteDesc.textContent = d.desc;
+    evoSq.className = d.accentCyan ? 'sq sq--cyan' : 'sq';
+    evoNoteList.innerHTML = d.points.map((pt) => `<li>${pt}</li>`).join('');
+    if (idx < 3) setCompareSource(idx);
+  });
+});
+
+// ---------------- Spec Tabs ----------------
+const tabButtons = [...document.querySelectorAll('.tab-btn')];
+const specPanels = [...document.querySelectorAll('.spec-panel')];
+tabButtons.forEach((btn) => {
+  btn.addEventListener('click', () => {
+    const targetId = btn.getAttribute('aria-controls');
+    tabButtons.forEach((b) => b.setAttribute('aria-selected', String(b === btn)));
+    specPanels.forEach((p) => { p.hidden = p.id !== targetId; });
+  });
+});
+
+// ---------------- Animation Loop ----------------
+let lastTime = performance.now();
+let prevCoreFade = -1;
+
+function tick(now) {
+  requestAnimationFrame(tick);
+  const dt = Math.min(0.05, (now - lastTime) * 0.001);
+  lastTime = now;
+
+  if (lenis) lenis.raf(now);
+
+  // Subtle buoyancy float
+  const tSec = now * 0.001;
+  if (rovRoot && !reduceMotion) {
+    const floatAmp = isInspecting ? 0.0025 : 0.005;
+    rovPivot.position.y = Math.sin(tSec * 1.15) * floatAmp;
+    rovPivot.rotation.z = Math.sin(tSec * 0.72) * 0.01;
+  }
+  particles.rotation.y = tSec * 0.014;
+
+  // Smoothly lerp explode state
+  const expLerp = reduceMotion ? 1 : 1 - Math.pow(0.0015, dt);
+  if (Math.abs(targetExplode - currentExplode) > 0.0004) {
+    currentExplode = lerp(currentExplode, targetExplode, expLerp);
+    if (rovRoot) applyExplode(currentExplode);
+    hudExplode.textContent = `${Math.round(currentExplode * 100)}%`;
+  }
+
+  // Smooth material opacity fade during Pressure Core chapter
+  if (!isInspecting && currentRenderMode === 'solid' && rovRoot) {
+    if (Math.abs(currentCoreReveal - prevCoreFade) > 0.005) {
+      applyMaterialMode('solid', currentCoreReveal);
+      prevCoreFade = currentCoreReveal;
+    }
+  } else {
+    prevCoreFade = -1;
+  }
+
+  // Camera follow vs interactive orbit
+  if (isInspecting) {
+    controls.update();
+  } else {
+    const camLerp = reduceMotion ? 1 : 1 - Math.pow(0.0008, dt);
+    camera.position.lerp(desiredCamPos, camLerp);
+    controls.target.lerp(desiredTarget, camLerp);
+    camera.lookAt(controls.target);
+  }
+
+  // Skip heavy render when completely covered by solid sections
+  if (!stageDimmed || isInspecting) {
+    renderer.render(scene, camera);
+    updateCallouts();
+  }
+}
+
+onScrollUpdate();
+requestAnimationFrame(tick);

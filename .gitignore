@@ -1,0 +1,14 @@
+# Large CAD source kept out of the repo
+*.step
+*.stp
+
+# OS cruft
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Editor / tool caches
+.vscode/
+.idea/
+*.log
+__pycache__/
