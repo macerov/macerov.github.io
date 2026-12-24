@@ -262,7 +262,60 @@ const calloutAnchors = {}; // key -> THREE.Object3D
 let isInspecting = false;
 let isSubsea = false;
 let thrustMode = 'off'; // 'off' | 'hover' | 'forward' | 'dive'
-const thrusterRigs = []; // { group, rotor, cone, coneMat, isVertical, baseDirSign }
+const thrusterRigs = [];
+let _blurDiscTex = null;
+let _wakeTex = null;
+
+function getBlurDiscTexture() {
+  if (_blurDiscTex) return _blurDiscTex;
+  const c = document.createElement('canvas');
+  c.width = 256;
+  c.height = 256;
+  const ctx = c.getContext('2d');
+  const cx = 128, cy = 128;
+  // Soft radial ring matching blade sweep (R=14..30mm normalized)
+  const g = ctx.createRadialGradient(cx, cy, 46, cx, cy, 126);
+  g.addColorStop(0.0, 'rgba(180,235,250,0)');
+  g.addColorStop(0.28, 'rgba(160,225,245,0.22)');
+  g.addColorStop(0.75, 'rgba(120,210,238,0.16)');
+  g.addColorStop(0.95, 'rgba(100,195,228,0.28)');
+  g.addColorStop(1.0, 'rgba(100,195,228,0)');
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, 256, 256);
+  // Subtle 3-blade swirl streaks
+  for (let i = 0; i < 3; i++) {
+    const a0 = (i / 3) * Math.PI * 2;
+    ctx.strokeStyle = 'rgba(210,245,255,0.28)';
+    ctx.lineWidth = 14;
+    ctx.beginPath();
+    ctx.arc(cx, cy, 92, a0, a0 + 0.9);
+    ctx.stroke();
+  }
+  _blurDiscTex = new THREE.CanvasTexture(c);
+  return _blurDiscTex;
+}
+
+function getWakeTexture() {
+  if (_wakeTex) return _wakeTex;
+  const c = document.createElement('canvas');
+  c.width = 128;
+  c.height = 256;
+  const ctx = c.getContext('2d');
+  const g = ctx.createLinearGradient(0, 0, 0, 256);
+  g.addColorStop(0.0, 'rgba(110,220,245,0.0)');
+  g.addColorStop(0.18, 'rgba(110,220,245,0.42)');
+  g.addColorStop(0.55, 'rgba(70,190,225,0.14)');
+  g.addColorStop(1.0, 'rgba(40,150,190,0.0)');
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, 128, 256);
+  // Subtle flow streak lines
+  for (let x = 8; x < 128; x += 18) {
+    ctx.fillStyle = 'rgba(190,242,255,0.12)';
+    ctx.fillRect(x, 12, 3, 220);
+  }
+  _wakeTex = new THREE.CanvasTexture(c);
+  return _wakeTex;
+}
 let currentRenderMode = 'solid';
 let currentExplode = 0;
 let targetExplode = 0;
@@ -549,65 +602,154 @@ loader.load(
       const spec = getExplodeOffsetWorld(nm, ctr);
       if (!spec) return;
 
-      // Build spinning thruster ring + thrust vector cone rig on each U2_Mini pod
+      // Split the ACTUAL CAD 3-blade propeller out of each U2_Mini mesh so the real blades spin!
       if (nk.startsWith('u2mini')) {
-        const isVertical = Math.abs(ctr.x) <= 0.12;
-        const rigGroup = new THREE.Group();
-        const localCtr = node.worldToLocal(ctr.clone());
-        rigGroup.position.copy(localCtr);
-
-        const rotor = new THREE.Group();
-        const ringGeo = new THREE.TorusGeometry(0.024, 0.0018, 8, 28);
-        const ringMat = new THREE.MeshBasicMaterial({
-          color: 0x38d9f5,
-          transparent: true,
-          opacity: 0.0,
-          depthWrite: false,
+        const isDuplicateCorner = nk.includes('mirror2mirror');
+        const u2Meshes = [];
+        node.traverse((m) => {
+          if (m.isMesh && m.geometry && m.geometry.index) u2Meshes.push(m);
         });
-        const ringMesh = new THREE.Mesh(ringGeo, ringMat);
-        rotor.add(ringMesh);
+        u2Meshes.forEach((mesh) => {
+          const geo = mesh.geometry;
+          const pos = geo.attributes.position;
+          const idx = geo.index;
+          if (!pos || !idx) return;
 
-        // 3 faint spinning blade arcs inside the shroud
-        const bladeGeo = new THREE.BoxGeometry(0.003, 0.021, 0.001);
-        for (let b = 0; b < 3; b++) {
-          const blade = new THREE.Mesh(bladeGeo, ringMat);
-          const angle = (b / 3) * Math.PI * 2;
-          blade.position.set(Math.cos(angle) * 0.011, Math.sin(angle) * 0.011, 0);
-          blade.rotation.z = angle + Math.PI / 2;
-          rotor.add(blade);
-        }
+          // Verified exact local axis & blade band for every U2_Mini thruster in rov.glb
+          const cx = 0.17719;
+          const cy = -0.00083;
+          let zMin = Infinity;
+          let zMax = -Infinity;
+          for (let i = 0; i < pos.count; i++) {
+            const zv = pos.getZ(i);
+            if (zv < zMin) zMin = zv;
+            if (zv > zMax) zMax = zv;
+          }
+          const isNegSide = (zMin + zMax) * 0.5 < 0;
+          const bandMin = isNegSide ? -0.0285 : 0.0095;
+          const bandMax = isNegSide ? -0.0095 : 0.0285;
+          const cz = isNegSide ? -0.0183 : 0.0183;
+          const rMaxLimit = 0.0308;
 
-        // Translucent thrust plume cone
-        const coneGeo = new THREE.ConeGeometry(0.024, 0.095, 20, 1, true);
-        coneGeo.translate(0, -0.052, 0);
-        const coneMat = new THREE.MeshBasicMaterial({
-          color: 0x38d9f5,
-          transparent: true,
-          opacity: 0.0,
-          side: THREE.DoubleSide,
-          depthWrite: false,
-          blending: THREE.AdditiveBlending,
-        });
-        const cone = new THREE.Mesh(coneGeo, coneMat);
-        rigGroup.add(rotor);
-        rigGroup.add(cone);
+          const statorIdx = [];
+          const propIdx = [];
+          for (let i = 0; i < idx.count; i += 3) {
+            const a = idx.getX(i);
+            const b = idx.getX(i + 1);
+            const c = idx.getX(i + 2);
+            const za = pos.getZ(a), zb = pos.getZ(b), zc = pos.getZ(c);
+            const tZMin = Math.min(za, zb, zc);
+            const tZMax = Math.max(za, zb, zc);
+            if (tZMin >= bandMin && tZMax <= bandMax) {
+              const ra = Math.hypot(pos.getX(a) - cx, pos.getY(a) - cy);
+              const rb = Math.hypot(pos.getX(b) - cx, pos.getY(b) - cy);
+              const rc = Math.hypot(pos.getX(c) - cx, pos.getY(c) - cy);
+              if (Math.max(ra, rb, rc) <= rMaxLimit) {
+                propIdx.push(a, b, c);
+                continue;
+              }
+            }
+            statorIdx.push(a, b, c);
+          }
 
-        // Orient in world space: vertical heave pods push along Y, corner pods along Z/diagonal
-        if (isVertical) {
-          rotor.rotation.x = Math.PI / 2;
-        } else {
-          rotor.rotation.set(0, 0, 0);
-          cone.rotation.x = Math.PI / 2;
-        }
+          if (propIdx.length < 300) return;
 
-        node.add(rigGroup);
-        thrusterRigs.push({
-          group: rigGroup,
-          rotor,
-          ringMat,
-          cone,
-          coneMat,
-          isVertical,
+          // Keep only stationary shroud, mounting flange, stators & nose cones on original mesh
+          geo.setIndex(statorIdx);
+          geo.computeBoundingSphere();
+
+          // Create dedicated propeller geometry centered at (0, 0, 0) on the exact shaft axis
+          const propGeo = geo.clone();
+          propGeo.setIndex(propIdx);
+          propGeo.translate(-cx, -cy, -cz);
+          propGeo.computeBoundingSphere();
+
+          // Pivot lives in mesh.parent at exact shaft center (cx, cy, cz); rotates around local Z!
+          const propPivot = new THREE.Group();
+          propPivot.name = `${mesh.name}_propeller`;
+          propPivot.position.set(cx, cy, cz);
+          mesh.parent.add(propPivot);
+
+          // Satin machined titanium-graphite finish so real spinning blades catch light inside the shroud
+          const propMat = mesh.material.clone();
+          propMat.color.setHex(0x4c5462);
+          propMat.metalness = 0.72;
+          propMat.roughness = 0.28;
+          propMat.envMapIntensity = 1.2;
+
+          const propMesh = new THREE.Mesh(propGeo, propMat);
+          propMesh.name = `${mesh.name}_blades`;
+          propPivot.add(propMesh);
+
+          meshMeta.set(propMesh.uuid, {
+            mesh: propMesh,
+            origColor: propMat.color.clone(),
+            origOpacity: propMat.opacity,
+            origTransparent: propMat.transparent,
+            origDepthWrite: propMat.depthWrite,
+            isAcrylic: false,
+            isOuter: false,
+            label: 'U2_Mini 3-Blade Propeller',
+          });
+          pickableMeshes.push(propMesh);
+
+          // Determine exact world orientation of this thruster's shaft axis
+          mesh.updateWorldMatrix(true, false);
+          const worldAxis = new THREE.Vector3(0, 0, 1).transformDirection(mesh.matrixWorld);
+          const isVertical = Math.abs(worldAxis.y) > 0.7;
+
+          // Subtle motion-blur disc on the blade plane (visible only while spinning fast)
+          const blurTex = getBlurDiscTexture();
+          const blurMat = new THREE.MeshBasicMaterial({
+            map: blurTex,
+            color: 0x9de6f5,
+            transparent: true,
+            opacity: 0.0,
+            side: THREE.DoubleSide,
+            depthWrite: false,
+            blending: THREE.AdditiveBlending,
+          });
+          const blurDisc = new THREE.Mesh(new THREE.CircleGeometry(0.030, 32), blurMat);
+          blurDisc.visible = false;
+          propPivot.add(blurDisc);
+
+          // Soft gradient slipstream wake cone aligned dead-center on local Z shaft axis
+          let wakeGroup = null;
+          let wakeMat = null;
+          if (!isDuplicateCorner) {
+            const wakeLen = 0.095;
+            const wakeGeo = new THREE.CylinderGeometry(0.038, 0.025, wakeLen, 24, 1, true);
+            // Align cylinder height (Y) onto local Z axis: narrow end at duct exit, flaring outward
+            wakeGeo.rotateX(Math.PI / 2);
+            wakeGeo.translate(0, 0, wakeLen * 0.5 + 0.022);
+            wakeMat = new THREE.MeshBasicMaterial({
+              map: getWakeTexture(),
+              color: 0x5bd8f0,
+              transparent: true,
+              opacity: 0.0,
+              side: THREE.DoubleSide,
+              depthWrite: false,
+              blending: THREE.AdditiveBlending,
+            });
+            wakeGroup = new THREE.Group();
+            // Position static wake relative to propPivot center (attached to mesh.parent so it doesn't spin)
+            wakeGroup.position.set(cx, cy, cz);
+            const wakeMesh = new THREE.Mesh(wakeGeo, wakeMat);
+            wakeGroup.add(wakeMesh);
+            wakeGroup.visible = false;
+            mesh.parent.add(wakeGroup);
+          }
+
+          thrusterRigs.push({
+            propPivot,
+            blurDisc,
+            blurMat,
+            wakeGroup,
+            wakeMat,
+            isVertical,
+            isNegSide,
+            omega: 0,
+          });
         });
       }
 
@@ -1304,28 +1446,42 @@ function tick(now) {
     particles.position.y = 0;
   }
 
-  // Spinning thruster rotor rings & glowing thrust plumes
+  // Spin the real 3-blade CAD propellers with realistic inertia, blade-blur disc & shaft-aligned wake
   if (thrusterRigs.length > 0) {
     for (let i = 0; i < thrusterRigs.length; i++) {
       const r = thrusterRigs[i];
       let power = 0;
-      let dir = 1;
+      let dir = r.isNegSide ? 1 : -1;
       if (thrustMode === 'hover') {
-        power = r.isVertical ? 0.85 : 0.18;
+        power = r.isVertical ? 0.92 : 0.18;
       } else if (thrustMode === 'forward') {
-        power = r.isVertical ? 0.25 : 1.0;
+        power = r.isVertical ? 0.22 : 1.0;
       } else if (thrustMode === 'dive') {
         power = r.isVertical ? 1.0 : 0.15;
-        dir = -1;
+        dir = -dir;
       }
-      const targetRingOp = power > 0 ? 0.32 + power * 0.48 : 0;
-      const targetConeOp = power > 0 ? 0.12 + power * 0.26 : 0;
-      r.ringMat.opacity = lerp(r.ringMat.opacity, targetRingOp, 0.12);
-      r.coneMat.opacity = lerp(r.coneMat.opacity, targetConeOp, 0.12);
-      if (r.ringMat.opacity > 0.01) {
-        r.rotor.rotation.z += dt * (4.0 + power * 18.0) * dir;
-        const pulse = 0.88 + Math.sin(tSec * 14 + i) * 0.14;
-        r.cone.scale.set(1, (0.55 + power * 0.65) * pulse, 1);
+
+      const targetOmega = power * 28.0 * dir;
+      r.omega = lerp(r.omega, targetOmega, 1 - Math.pow(0.08, dt));
+      if (Math.abs(r.omega) > 0.02) {
+        r.propPivot.rotation.z += r.omega * dt;
+      }
+
+      const normSpd = Math.min(1, Math.abs(r.omega) / 26.0);
+      // Motion-blur disc fades in only as RPM ramps up
+      const blurOp = normSpd > 0.12 ? normSpd * 0.42 : 0;
+      r.blurMat.opacity = blurOp;
+      r.blurDisc.visible = blurOp > 0.01;
+
+      if (r.wakeGroup && r.wakeMat) {
+        const wakeOp = normSpd > 0.08 ? normSpd * (isSubsea ? 0.5 : 0.3) : 0;
+        r.wakeMat.opacity = wakeOp;
+        r.wakeGroup.visible = wakeOp > 0.01;
+        if (r.wakeGroup.visible) {
+          const pulse = 0.92 + Math.sin(tSec * 16 + i * 1.7) * 0.1;
+          const flip = (r.isNegSide ? -1 : 1) * (thrustMode === 'dive' && r.isVertical ? -1 : 1);
+          r.wakeGroup.scale.set(1, 1, flip * (0.6 + normSpd * 0.65) * pulse);
+        }
       }
     }
   }
