@@ -1385,3 +1385,52 @@ main { position: relative; z-index: 10; }
     transition-duration: 0.01ms !important;
   }
 }
+
+/* Editorial refinement and palette sampled from the supplied Subsea hero
+   reference: deep teal, warm coral, and soft ivory. */
+:root {
+  --bg: #071517;
+  --bg-deep: #061113;
+  --bg-alt: #0b2022;
+  --surface: rgba(12, 35, 37, 0.82);
+  --surface-solid: #102729;
+  --surface-hover: rgba(22, 51, 53, 0.92);
+  --line: rgba(185, 207, 203, 0.14);
+  --line-strong: rgba(205, 222, 218, 0.3);
+  --text: #eee9eb;
+  --text-strong: #fff8f8;
+  --text-soft: #b9aaae;
+  --muted: #9a8e94;
+  --accent: #f22f4f;
+  --accent-soft: rgba(242, 47, 79, 0.14);
+  --teal: #65bdb3;
+  --teal-soft: rgba(101, 189, 179, 0.14);
+  --amber: #e8b36f;
+  --amber-soft: rgba(232, 179, 111, 0.14);
+}
+
+body { line-height: 1.7; }
+.display-xl { font-size: clamp(3.2rem, 8vw, 7.5rem); line-height: 0.98; letter-spacing: -0.065em; }
+.display-lg { font-size: clamp(2.15rem, 4.3vw, 4.25rem); line-height: 1.08; letter-spacing: -0.045em; }
+.display-md { font-size: clamp(1.65rem, 2.8vw, 2.65rem); line-height: 1.12; letter-spacing: -0.035em; }
+.lead, .section-note { max-width: 62ch; line-height: 1.72; }
+.section-inner { width: min(1240px, calc(100% - 2 * clamp(20px, 5vw, 80px))); }
+.surface-section { padding-block: clamp(76px, 10vw, 142px); }
+.surface-section--alt { background: linear-gradient(180deg, #0b2022, #071517); }
+.eyebrow { letter-spacing: 0.12em; }
+.info-card, .pipe-card, .arch-node { background-color: rgba(13, 22, 36, 0.88); }
+.info-card p, .pipe-card p, .evo-notes p { color: #b0becf; line-height: 1.68; }
+.spec-row dd { line-height: 1.65; }
+.status-badge { letter-spacing: 0.045em; }
+.btn--primary { background: var(--accent); border-color: var(--accent); color: #160a0d; }
+.btn--primary:hover { background: #ff536b; border-color: #ff788a; }
+.btn--accent-outline { border-color: rgba(242, 47, 79, 0.48); color: #ffabb7; }
+.btn--active { background: var(--accent); border-color: var(--accent); }
+.site-nav a::after { background: var(--accent); }
+.index__list a:hover, .index__list a.is-active { background: linear-gradient(90deg, rgba(242, 47, 79, 0.1), transparent); }
+
+@media (max-width: 720px) {
+  .section-inner { width: calc(100% - 40px); }
+  .surface-section { padding-block: 68px; }
+  .lead, .section-note { max-width: none; }
+}
