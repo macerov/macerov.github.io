@@ -664,11 +664,12 @@ loader.load(
           propGeo.translate(-cx, -cy, -cz);
           propGeo.computeBoundingSphere();
 
-          // Pivot lives in mesh.parent at exact shaft center (cx, cy, cz); rotates around local Z!
+          // Pivot lives INSIDE mesh at exact shaft center (cx, cy, cz) so it inherits
+          // mesh's exact GLTF [mat] rotation/translation (zero offset or misalignment!)
           const propPivot = new THREE.Group();
           propPivot.name = `${mesh.name}_propeller`;
           propPivot.position.set(cx, cy, cz);
-          mesh.parent.add(propPivot);
+          mesh.add(propPivot);
 
           // Satin machined titanium-graphite finish so real spinning blades catch light inside the shroud
           const propMat = mesh.material.clone();
@@ -732,12 +733,12 @@ loader.load(
               blending: THREE.AdditiveBlending,
             });
             wakeGroup = new THREE.Group();
-            // Position static wake relative to propPivot center (attached to mesh.parent so it doesn't spin)
+            // Attached directly to mesh at (cx, cy, cz) so it fires straight out the exact duct axis
             wakeGroup.position.set(cx, cy, cz);
             const wakeMesh = new THREE.Mesh(wakeGeo, wakeMat);
             wakeGroup.add(wakeMesh);
             wakeGroup.visible = false;
-            mesh.parent.add(wakeGroup);
+            mesh.add(wakeGroup);
           }
 
           thrusterRigs.push({
@@ -1468,19 +1469,19 @@ function tick(now) {
       }
 
       const normSpd = Math.min(1, Math.abs(r.omega) / 26.0);
-      // Motion-blur disc fades in only as RPM ramps up
-      const blurOp = normSpd > 0.12 ? normSpd * 0.42 : 0;
+      // Motion-blur disc fades in subtly only as RPM ramps up
+      const blurOp = normSpd > 0.14 ? normSpd * 0.28 : 0;
       r.blurMat.opacity = blurOp;
       r.blurDisc.visible = blurOp > 0.01;
 
       if (r.wakeGroup && r.wakeMat) {
-        const wakeOp = normSpd > 0.08 ? normSpd * (isSubsea ? 0.5 : 0.3) : 0;
+        const wakeOp = normSpd > 0.1 ? normSpd * (isSubsea ? 0.36 : 0.22) : 0;
         r.wakeMat.opacity = wakeOp;
         r.wakeGroup.visible = wakeOp > 0.01;
         if (r.wakeGroup.visible) {
-          const pulse = 0.92 + Math.sin(tSec * 16 + i * 1.7) * 0.1;
+          const pulse = 0.94 + Math.sin(tSec * 16 + i * 1.7) * 0.08;
           const flip = (r.isNegSide ? -1 : 1) * (thrustMode === 'dive' && r.isVertical ? -1 : 1);
-          r.wakeGroup.scale.set(1, 1, flip * (0.6 + normSpd * 0.65) * pulse);
+          r.wakeGroup.scale.set(1, 1, flip * (0.55 + normSpd * 0.55) * pulse);
         }
       }
     }
