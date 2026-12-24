@@ -605,6 +605,12 @@ loader.load(
       // Split the ACTUAL CAD 3-blade propeller out of each U2_Mini mesh so the real blades spin!
       if (nk.startsWith('u2mini')) {
         const isDuplicateCorner = nk.includes('mirror2mirror');
+        if (isDuplicateCorner) {
+          // Hide accidental overlapping duplicate corner thruster at (-180, 0, 190)mm
+          // so the symmetric (-173, 0, 194)mm pod renders cleanly with no intersecting blades.
+          node.visible = false;
+          return;
+        }
         const u2Meshes = [];
         node.traverse((m) => {
           if (m.isMesh && m.geometry && m.geometry.index) u2Meshes.push(m);
@@ -677,6 +683,7 @@ loader.load(
           propMat.metalness = 0.72;
           propMat.roughness = 0.28;
           propMat.envMapIntensity = 1.2;
+          propMat.side = THREE.DoubleSide;
 
           const propMesh = new THREE.Mesh(propGeo, propMat);
           propMesh.name = `${mesh.name}_blades`;
