@@ -63,6 +63,9 @@
     </nav>
 
     <div class="site-header__actions">
+      <button class="btn btn--sm" id="btn-env-toggle" type="button" aria-pressed="false" title="Switch between Studio and Subsea underwater lighting">
+        Subsea
+      </button>
       <button class="btn btn--sm" id="btn-inspect-toggle" type="button" aria-pressed="false">
         Inspect 3D
       </button>
@@ -131,6 +134,7 @@
 
   <!-- Persistent WebGL 3D Stage -->
   <div class="stage" id="stage" aria-hidden="true">
+    <div class="subsea-rays" aria-hidden="true"></div>
     <canvas id="rov-canvas"></canvas>
     <div class="stage__vignette"></div>
   </div>
@@ -212,6 +216,13 @@
       <button class="chip is-active" type="button" data-mode="solid">Solid</button>
       <button class="chip" type="button" data-mode="xray">X-Ray</button>
       <button class="chip" type="button" data-mode="wireframe">Wire</button>
+    </div>
+    <div class="inspect-dock__group" role="group" aria-label="Thruster test">
+      <span class="inspect-dock__label">Thrust</span>
+      <button class="chip is-active" type="button" data-thrust="off">Off</button>
+      <button class="chip" type="button" data-thrust="hover">Hover</button>
+      <button class="chip" type="button" data-thrust="forward">Fwd</button>
+      <button class="chip" type="button" data-thrust="dive">Dive</button>
     </div>
     <div class="inspect-dock__group">
       <button class="chip is-active" type="button" id="btn-autorotate">Spin</button>

@@ -27,8 +27,8 @@ class Handler(http.server.SimpleHTTPRequestHandler):
         super().end_headers()
 
 if __name__ == '__main__':
-    with socketserver.TCPServer(('127.0.0.1', PORT), Handler) as httpd:
-        print(f'Serving ROV webpage at http://127.0.0.1:{PORT}/')
+    with socketserver.TCPServer(('0.0.0.0', PORT), Handler) as httpd:
+        print(f'Serving ROV webpage at http://127.0.0.1:{PORT}/ (and on your local Wi-Fi IP)')
         try:
             httpd.serve_forever()
         except KeyboardInterrupt:

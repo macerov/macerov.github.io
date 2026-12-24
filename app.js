@@ -48,6 +48,7 @@ const previewVer = document.getElementById('preview-ver');
 
 // Inspect controls
 const inspectDock = document.getElementById('inspect-dock');
+const btnEnvToggle = document.getElementById('btn-env-toggle');
 const btnInspectToggle = document.getElementById('btn-inspect-toggle');
 const btnHeroInspect = document.getElementById('btn-hero-inspect');
 const btnLaunchInspect = document.getElementById('btn-launch-inspect');
@@ -57,6 +58,7 @@ const sliderExplodeVal = document.getElementById('slider-explode-val');
 const btnAutoRotate = document.getElementById('btn-autorotate');
 const btnResetCam = document.getElementById('btn-reset-cam');
 const modeButtons = [...document.querySelectorAll('[data-mode]')];
+const thrustButtons = [...document.querySelectorAll('[data-thrust]')];
 const partToast = document.getElementById('part-toast');
 const partToastName = document.getElementById('part-toast-name');
 
@@ -258,6 +260,9 @@ const pickableMeshes = [];
 const calloutAnchors = {}; // key -> THREE.Object3D
 
 let isInspecting = false;
+let isSubsea = false;
+let thrustMode = 'off'; // 'off' | 'hover' | 'forward' | 'dive'
+const thrusterRigs = []; // { group, rotor, cone, coneMat, isVertical, baseDirSign }
 let currentRenderMode = 'solid';
 let currentExplode = 0;
 let targetExplode = 0;
@@ -543,6 +548,68 @@ loader.load(
 
       const spec = getExplodeOffsetWorld(nm, ctr);
       if (!spec) return;
+
+      // Build spinning thruster ring + thrust vector cone rig on each U2_Mini pod
+      if (nk.startsWith('u2mini')) {
+        const isVertical = Math.abs(ctr.x) <= 0.12;
+        const rigGroup = new THREE.Group();
+        const localCtr = node.worldToLocal(ctr.clone());
+        rigGroup.position.copy(localCtr);
+
+        const rotor = new THREE.Group();
+        const ringGeo = new THREE.TorusGeometry(0.024, 0.0018, 8, 28);
+        const ringMat = new THREE.MeshBasicMaterial({
+          color: 0x38d9f5,
+          transparent: true,
+          opacity: 0.0,
+          depthWrite: false,
+        });
+        const ringMesh = new THREE.Mesh(ringGeo, ringMat);
+        rotor.add(ringMesh);
+
+        // 3 faint spinning blade arcs inside the shroud
+        const bladeGeo = new THREE.BoxGeometry(0.003, 0.021, 0.001);
+        for (let b = 0; b < 3; b++) {
+          const blade = new THREE.Mesh(bladeGeo, ringMat);
+          const angle = (b / 3) * Math.PI * 2;
+          blade.position.set(Math.cos(angle) * 0.011, Math.sin(angle) * 0.011, 0);
+          blade.rotation.z = angle + Math.PI / 2;
+          rotor.add(blade);
+        }
+
+        // Translucent thrust plume cone
+        const coneGeo = new THREE.ConeGeometry(0.024, 0.095, 20, 1, true);
+        coneGeo.translate(0, -0.052, 0);
+        const coneMat = new THREE.MeshBasicMaterial({
+          color: 0x38d9f5,
+          transparent: true,
+          opacity: 0.0,
+          side: THREE.DoubleSide,
+          depthWrite: false,
+          blending: THREE.AdditiveBlending,
+        });
+        const cone = new THREE.Mesh(coneGeo, coneMat);
+        rigGroup.add(rotor);
+        rigGroup.add(cone);
+
+        // Orient in world space: vertical heave pods push along Y, corner pods along Z/diagonal
+        if (isVertical) {
+          rotor.rotation.x = Math.PI / 2;
+        } else {
+          rotor.rotation.set(0, 0, 0);
+          cone.rotation.x = Math.PI / 2;
+        }
+
+        node.add(rigGroup);
+        thrusterRigs.push({
+          group: rigGroup,
+          rotor,
+          ringMat,
+          cone,
+          coneMat,
+          isVertical,
+        });
+      }
 
       // Convert world offset vector into node.parent's local space so mirror/rotated parents stay exact
       const origWorld = new THREE.Vector3();
@@ -966,6 +1033,60 @@ btnResetCam.addEventListener('click', () => {
   controls.update();
 });
 
+// ---------------- Subsea Underwater Mode Toggle ----------------
+function setSubseaMode(enable) {
+  isSubsea = enable;
+  stageEl.classList.toggle('is-subsea', enable);
+  btnEnvToggle.classList.toggle('btn--subsea-active', enable);
+  btnEnvToggle.setAttribute('aria-pressed', String(enable));
+  btnEnvToggle.textContent = enable ? 'Studio' : 'Subsea';
+
+  if (enable) {
+    scene.fog.color.setHex(0x05212f);
+    scene.fog.near = 1.05;
+    scene.fog.far = 3.2;
+    hemiLight.color.setHex(0x6ad4e6);
+    hemiLight.groundColor.setHex(0x04151f);
+    hemiLight.intensity = 0.82;
+    keyLight.color.setHex(0xb8f0fa);
+    keyLight.intensity = 2.0;
+    fillLight.color.setHex(0x2d8da6);
+    fillLight.intensity = 1.15;
+    rimLight.color.setHex(0x7be8f6);
+    rimLight.intensity = 2.1;
+    pMat.color.setHex(0xa8effa);
+    pMat.size = 0.0075;
+    pMat.opacity = 0.48;
+    radarFloor.material.opacity = 0.72;
+  } else {
+    scene.fog.color.setHex(0x0a0a0c);
+    scene.fog.near = 2.2;
+    scene.fog.far = 5.4;
+    hemiLight.color.setHex(0xd8dae0);
+    hemiLight.groundColor.setHex(0x16161a);
+    hemiLight.intensity = 0.54;
+    keyLight.color.setHex(0xffffff);
+    keyLight.intensity = 2.2;
+    fillLight.color.setHex(0xbcc0c8);
+    fillLight.intensity = 1.0;
+    rimLight.color.setHex(0xeef0f4);
+    rimLight.intensity = 1.65;
+    pMat.color.setHex(0xa6a8b0);
+    pMat.size = 0.0045;
+    pMat.opacity = 0.14;
+    radarFloor.material.opacity = 0.48;
+  }
+}
+btnEnvToggle?.addEventListener('click', () => setSubseaMode(!isSubsea));
+
+// ---------------- Thruster Propulsion Test Buttons ----------------
+thrustButtons.forEach((btn) => {
+  btn.addEventListener('click', () => {
+    thrustMode = btn.dataset.thrust || 'off';
+    thrustButtons.forEach((b) => b.classList.toggle('is-active', b === btn));
+  });
+});
+
 // Raycast part picking inside Inspect Mode
 const raycaster = new THREE.Raycaster();
 const pointer = new THREE.Vector2();
@@ -1176,7 +1297,38 @@ function tick(now) {
     rovPivot.position.y = Math.sin(tSec * 1.15) * floatAmp;
     rovPivot.rotation.z = Math.sin(tSec * 0.72) * 0.01;
   }
-  particles.rotation.y = tSec * 0.014;
+  particles.rotation.y = tSec * (isSubsea ? 0.032 : 0.014);
+  if (isSubsea && !reduceMotion) {
+    particles.position.y = Math.sin(tSec * 0.45) * 0.04;
+  } else {
+    particles.position.y = 0;
+  }
+
+  // Spinning thruster rotor rings & glowing thrust plumes
+  if (thrusterRigs.length > 0) {
+    for (let i = 0; i < thrusterRigs.length; i++) {
+      const r = thrusterRigs[i];
+      let power = 0;
+      let dir = 1;
+      if (thrustMode === 'hover') {
+        power = r.isVertical ? 0.85 : 0.18;
+      } else if (thrustMode === 'forward') {
+        power = r.isVertical ? 0.25 : 1.0;
+      } else if (thrustMode === 'dive') {
+        power = r.isVertical ? 1.0 : 0.15;
+        dir = -1;
+      }
+      const targetRingOp = power > 0 ? 0.32 + power * 0.48 : 0;
+      const targetConeOp = power > 0 ? 0.12 + power * 0.26 : 0;
+      r.ringMat.opacity = lerp(r.ringMat.opacity, targetRingOp, 0.12);
+      r.coneMat.opacity = lerp(r.coneMat.opacity, targetConeOp, 0.12);
+      if (r.ringMat.opacity > 0.01) {
+        r.rotor.rotation.z += dt * (4.0 + power * 18.0) * dir;
+        const pulse = 0.88 + Math.sin(tSec * 14 + i) * 0.14;
+        r.cone.scale.set(1, (0.55 + power * 0.65) * pulse, 1);
+      }
+    }
+  }
 
   // Smoothly lerp explode state
   const expLerp = reduceMotion ? 1 : 1 - Math.pow(0.0015, dt);
