@@ -602,11 +602,18 @@ loader.load(
       const spec = getExplodeOffsetWorld(nm, ctr);
       if (!spec) return;
 
-      // Mirror the missing 4th corner C_CHANNEL onto (-X, -Z) so all 4 corner arms have C-clamps
+      // Ensure all 4 corner C-clamps are full-length and symmetric!
+      // In rov.glb, (+X, +Z) and (-X, +Z) have full 80mm C_CHANNEL brackets, (+X, -Z) has a short 56mm piece,
+      // and (-X, -Z) is missing completely. Mirror both full +Z corner C-channels across Z=0 onto -Z.
       if (nk.startsWith('cchannel') && ctr.x > 0.12 && ctr.z < -0.12) {
+        node.visible = false;
+        return;
+      }
+      if (nk.startsWith('cchannel') && Math.abs(ctr.x) > 0.12 && ctr.z > 0.10) {
+        const isPosX = ctr.x > 0;
         const mirrorWrap = new THREE.Group();
-        mirrorWrap.name = 'C_CHANNEL_corner_mirror';
-        mirrorWrap.scale.set(-1, 1, 1);
+        mirrorWrap.name = isPosX ? 'C_CHANNEL_corner_posX_negZ' : 'C_CHANNEL_corner_negX_negZ';
+        mirrorWrap.scale.set(1, 1, -1);
         const clonedClamp = node.clone(true);
         clonedClamp.traverse((m) => {
           if (!m.isMesh) return;
@@ -620,15 +627,16 @@ loader.load(
             origDepthWrite: m.material.depthWrite,
             isAcrylic: false,
             isOuter: true,
-            label: 'C CHANNEL (Corner Mirror)',
+            label: isPosX ? 'C CHANNEL (+X, -Z)' : 'C CHANNEL (-X, -Z)',
           });
           pickableMeshes.push(m);
         });
         mirrorWrap.add(clonedClamp);
         node.parent.add(mirrorWrap);
+        mirrorWrap.updateMatrixWorld(true);
 
-        // Register mirrored C-clamp in explodeEntries with symmetric (-X, +Y, -Z) offset
-        const mSpec = getExplodeOffsetWorld(nm, new THREE.Vector3(-ctr.x, ctr.y, ctr.z));
+        // Register mirrored C-clamp in explodeEntries with symmetric (±X, +Y, -Z) offset
+        const mSpec = getExplodeOffsetWorld(nm, new THREE.Vector3(ctr.x, ctr.y, -ctr.z));
         if (mSpec) {
           const origW = new THREE.Vector3();
           clonedClamp.getWorldPosition(origW);
@@ -721,12 +729,12 @@ loader.load(
 
           // Satin brushed titanium finish so all 3 spinning blades remain clearly legible inside the shroud
           const propMat = mesh.material.clone();
-          propMat.color.setHex(0x768090);
-          propMat.metalness = 0.68;
-          propMat.roughness = 0.30;
-          propMat.envMapIntensity = 1.25;
-          propMat.emissive.setHex(0x0c141c);
-          propMat.emissiveIntensity = 0.35;
+          propMat.color.setHex(0x8e9aab);
+          propMat.metalness = 0.65;
+          propMat.roughness = 0.28;
+          propMat.envMapIntensity = 1.3;
+          propMat.emissive.setHex(0x101820);
+          propMat.emissiveIntensity = 0.42;
           propMat.side = THREE.DoubleSide;
 
           const propMesh = new THREE.Mesh(propGeo, propMat);
