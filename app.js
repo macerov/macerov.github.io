@@ -602,6 +602,48 @@ loader.load(
       const spec = getExplodeOffsetWorld(nm, ctr);
       if (!spec) return;
 
+      // Mirror the missing 4th corner C_CHANNEL onto (-X, -Z) so all 4 corner arms have C-clamps
+      if (nk.startsWith('cchannel') && ctr.x > 0.12 && ctr.z < -0.12) {
+        const mirrorWrap = new THREE.Group();
+        mirrorWrap.name = 'C_CHANNEL_corner_mirror';
+        mirrorWrap.scale.set(-1, 1, 1);
+        const clonedClamp = node.clone(true);
+        clonedClamp.traverse((m) => {
+          if (!m.isMesh) return;
+          m.material = m.material.clone();
+          m.material.side = THREE.DoubleSide;
+          meshMeta.set(m.uuid, {
+            mesh: m,
+            origColor: m.material.color.clone(),
+            origOpacity: m.material.opacity,
+            origTransparent: m.material.transparent,
+            origDepthWrite: m.material.depthWrite,
+            isAcrylic: false,
+            isOuter: true,
+            label: 'C CHANNEL (Corner Mirror)',
+          });
+          pickableMeshes.push(m);
+        });
+        mirrorWrap.add(clonedClamp);
+        node.parent.add(mirrorWrap);
+
+        // Register mirrored C-clamp in explodeEntries with symmetric (-X, +Y, -Z) offset
+        const mSpec = getExplodeOffsetWorld(nm, new THREE.Vector3(-ctr.x, ctr.y, ctr.z));
+        if (mSpec) {
+          const origW = new THREE.Vector3();
+          clonedClamp.getWorldPosition(origW);
+          const tgtW = origW.clone().add(mSpec.vec);
+          const origL = clonedClamp.position.clone();
+          const tgtL = mirrorWrap.worldToLocal(tgtW);
+          explodeEntries.push({
+            node: clonedClamp,
+            origLocal: origL,
+            localDelta: tgtL.sub(origL),
+            delay: mSpec.delay,
+          });
+        }
+      }
+
       // Split the ACTUAL CAD 3-blade propeller out of each U2_Mini mesh so the real blades spin!
       if (nk.startsWith('u2mini')) {
         const isDuplicateCorner = nk.includes('mirror2mirror');
@@ -677,12 +719,14 @@ loader.load(
           propPivot.position.set(cx, cy, cz);
           mesh.add(propPivot);
 
-          // Satin machined titanium-graphite finish so real spinning blades catch light inside the shroud
+          // Satin brushed titanium finish so all 3 spinning blades remain clearly legible inside the shroud
           const propMat = mesh.material.clone();
-          propMat.color.setHex(0x4c5462);
-          propMat.metalness = 0.72;
-          propMat.roughness = 0.28;
-          propMat.envMapIntensity = 1.2;
+          propMat.color.setHex(0x768090);
+          propMat.metalness = 0.68;
+          propMat.roughness = 0.30;
+          propMat.envMapIntensity = 1.25;
+          propMat.emissive.setHex(0x0c141c);
+          propMat.emissiveIntensity = 0.35;
           propMat.side = THREE.DoubleSide;
 
           const propMesh = new THREE.Mesh(propGeo, propMat);
