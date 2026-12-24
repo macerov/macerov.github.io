@@ -3,14 +3,14 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>MACEROV · Interactive Development Journey</title>
-  <meta name="description" content="MACEROV — Interactive scroll-driven 3D disassembly and design evolution of the underwater ROV platform.">
-  <meta name="theme-color" content="#0a0a0c">
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230a0a0c'/%3E%3Cpath d='M6 16h20M10 10h12v12H10z' fill='none' stroke='%238f161d' stroke-width='2.5'/%3E%3Ccircle cx='16' cy='16' r='3' fill='%23b8242c'/%3E%3C/svg%3E">
+  <title>MACE ROV · Autonomous Underwater Vehicle</title>
+  <meta name="description" content="MACE ROV — An autonomous underwater vehicle being developed by the MACE Robotics team for mission-based underwater operation and the SAUVC competition.">
+  <meta name="theme-color" content="#060b12">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23060b12'/%3E%3Cpath d='M6 16h20M10 10h12v12H10z' fill='none' stroke='%2338bdf8' stroke-width='2.2'/%3E%3Ccircle cx='16' cy='16' r='3' fill='%23e11d48'/%3E%3C/svg%3E">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="styles.css?v=6">
   <script type="importmap">
     {
       "imports": {
@@ -29,7 +29,7 @@
       <rect x="14" y="10" width="20" height="10" rx="5" fill="none" stroke="currentColor" stroke-width="2"/>
       <circle cx="9.5" cy="15" r="2.2" fill="currentColor"/>
       <circle cx="38.5" cy="15" r="2.2" fill="currentColor"/>
-      <circle cx="24" cy="15" r="2" fill="#d4353d"/>
+      <circle cx="24" cy="15" r="2" fill="#38bdf8"/>
     </symbol>
   </svg>
 
@@ -39,7 +39,7 @@
   <div class="intro" id="intro" aria-live="polite">
     <div class="intro__mark">
       <svg viewBox="0 0 48 30" aria-hidden="true"><use href="#rov-mark"/></svg>
-      <span>MACE<span class="brand-accent">ROV</span></span>
+      <span>MACE <span class="brand-accent">ROV</span></span>
     </div>
     <span class="intro__bar"><span class="intro__fill" id="intro-fill"></span></span>
     <span class="intro__status" id="intro-status">Loading 3D assembly · 0%</span>
@@ -47,27 +47,29 @@
 
   <!-- Sticky Top Header -->
   <header class="site-header" id="site-header">
-    <a class="brand" href="#hero" aria-label="MACEROV, back to top">
+    <a class="brand" href="#hero" aria-label="MACE ROV, back to top">
       <svg class="brand__mark" viewBox="0 0 48 30" aria-hidden="true"><use href="#rov-mark"/></svg>
-      <span class="brand__name">MACE<span class="brand-accent">ROV</span></span>
-      <span class="brand__product">MK IV</span>
+      <span class="brand__name">MACE <span class="brand-accent">ROV</span></span>
+      <span class="brand__product">AUV · V04</span>
     </a>
 
     <nav class="site-nav" aria-label="Primary">
       <ul>
-        <li><a href="#exploded">Disassembly</a></li>
-        <li><a href="#propulsion">Architecture</a></li>
+        <li><a href="#mission">Mission</a></li>
+        <li><a href="#propulsion">Propulsion</a></li>
+        <li><a href="#exploded">Architecture</a></li>
+        <li><a href="#electronics">Systems</a></li>
         <li><a href="#evolution">Evolution</a></li>
         <li><a href="#specs">Specs</a></li>
       </ul>
     </nav>
 
     <div class="site-header__actions">
-      <button class="btn btn--sm" id="btn-env-toggle" type="button" aria-pressed="false" title="Switch between Studio and Subsea underwater lighting">
+      <button class="btn btn--sm" id="btn-env-toggle" type="button" aria-pressed="false" title="Switch between Deep Ocean Studio and Subsea lighting">
         Subsea
       </button>
-      <button class="btn btn--sm" id="btn-inspect-toggle" type="button" aria-pressed="false">
-        Inspect 3D
+      <button class="btn btn--sm btn--accent-outline" id="btn-inspect-toggle" type="button" aria-pressed="false">
+        Explore 3D
       </button>
       <button class="btn btn--icon menu-btn" id="btn-open-index" type="button" aria-haspopup="dialog" aria-controls="chapter-index" title="Open chapter index">
         <span class="menu-btn__lines" aria-hidden="true"></span>
@@ -82,10 +84,10 @@
       <div class="index__head">
         <a class="brand" href="#hero" data-close-nav>
           <svg class="brand__mark" viewBox="0 0 48 30" aria-hidden="true"><use href="#rov-mark"/></svg>
-          <span class="brand__name">MACE<span class="brand-accent">ROV</span></span>
-          <span class="brand__product">MK IV</span>
+          <span class="brand__name">MACE <span class="brand-accent">ROV</span></span>
+          <span class="brand__product">AUV · V04</span>
         </a>
-        <p class="eyebrow" id="index-title" style="margin:0"><span class="sq sq--cyan" aria-hidden="true"></span>Chapter index</p>
+        <p class="eyebrow" id="index-title" style="margin:0"><span class="sq" aria-hidden="true"></span>Chapter index</p>
         <div class="site-header__actions">
           <button class="btn btn--icon" id="btn-close-index" type="button" aria-label="Close chapter index">
             <span aria-hidden="true" style="font-size:1.3rem;line-height:1">×</span>
@@ -95,14 +97,16 @@
 
       <div class="index__body">
         <ol class="index__list" id="index-list">
-          <li><a href="#hero" data-chapter="0" data-preview="3"><span class="index__num">01</span><span class="index__text"><span class="index__name">Overview</span><span class="index__hint">Latest frame, 3D hero reveal</span></span><span class="index__here">You are here</span><span class="index__arrow" aria-hidden="true">→</span></a></li>
-          <li><a href="#glance" data-chapter="1" data-preview="3"><span class="index__num">02</span><span class="index__text"><span class="index__name">At a glance</span><span class="index__hint">Footprint & verified CAD metrics</span></span><span class="index__here">You are here</span><span class="index__arrow" aria-hidden="true">→</span></a></li>
-          <li><a href="#exploded" data-chapter="2" data-preview="3"><span class="index__num">03</span><span class="index__text"><span class="index__name">Disassembly</span><span class="index__hint">Scroll-scrubbed exploded assembly</span></span><span class="index__here">You are here</span><span class="index__arrow" aria-hidden="true">→</span></a></li>
-          <li><a href="#propulsion" data-chapter="3" data-preview="2"><span class="index__num">04</span><span class="index__text"><span class="index__name">Propulsion & Frame</span><span class="index__hint">Thruster pods, arms & corner guards</span></span><span class="index__here">You are here</span><span class="index__arrow" aria-hidden="true">→</span></a></li>
-          <li><a href="#core" data-chapter="4" data-preview="1"><span class="index__num">05</span><span class="index__text"><span class="index__name">Pressure Core</span><span class="index__hint">Clear acrylic tube, battery & sensors</span></span><span class="index__here">You are here</span><span class="index__arrow" aria-hidden="true">→</span></a></li>
-          <li><a href="#inspect" data-chapter="5" data-preview="3"><span class="index__num">06</span><span class="index__text"><span class="index__name">Interactive 3D</span><span class="index__hint">Free orbit, explode slider & X-ray</span></span><span class="index__here">You are here</span><span class="index__arrow" aria-hidden="true">→</span></a></li>
-          <li><a href="#evolution" data-chapter="6" data-preview="0"><span class="index__num">07</span><span class="index__text"><span class="index__name">Design Evolution</span><span class="index__hint">Versions 01 → 04 progress journey</span></span><span class="index__here">You are here</span><span class="index__arrow" aria-hidden="true">→</span></a></li>
-          <li><a href="#specs" data-chapter="7" data-preview="3"><span class="index__num">08</span><span class="index__text"><span class="index__name">Specifications</span><span class="index__hint">Envelope, materials & CAD BOM</span></span><span class="index__here">You are here</span><span class="index__arrow" aria-hidden="true">→</span></a></li>
+          <li><a href="#hero" data-chapter="0" data-preview="3"><span class="index__num">01</span><span class="index__text"><span class="index__name">Overview</span><span class="index__hint">Beyond the surface · 3D reveal</span></span><span class="index__here">You are here</span><span class="index__arrow" aria-hidden="true">→</span></a></li>
+          <li><a href="#mission" data-chapter="1" data-preview="3"><span class="index__num">02</span><span class="index__text"><span class="index__name">Mission</span><span class="index__hint">Autonomous underwater operation</span></span><span class="index__here">You are here</span><span class="index__arrow" aria-hidden="true">→</span></a></li>
+          <li><a href="#glance" data-chapter="2" data-preview="3"><span class="index__num">03</span><span class="index__text"><span class="index__name">At a glance</span><span class="index__hint">Platform specs &amp; control stack</span></span><span class="index__here">You are here</span><span class="index__arrow" aria-hidden="true">→</span></a></li>
+          <li><a href="#propulsion" data-chapter="3" data-preview="2"><span class="index__num">04</span><span class="index__text"><span class="index__name">Propulsion</span><span class="index__hint">8-thruster control &amp; live spin</span></span><span class="index__here">You are here</span><span class="index__arrow" aria-hidden="true">→</span></a></li>
+          <li><a href="#exploded" data-chapter="4" data-preview="3"><span class="index__num">05</span><span class="index__text"><span class="index__name">Mechanical</span><span class="index__hint">Exploded CAD disassembly</span></span><span class="index__here">You are here</span><span class="index__arrow" aria-hidden="true">→</span></a></li>
+          <li><a href="#core" data-chapter="5" data-preview="1"><span class="index__num">06</span><span class="index__text"><span class="index__name">Pressure hull</span><span class="index__hint">Acrylic enclosure &amp; internal sled</span></span><span class="index__here">You are here</span><span class="index__arrow" aria-hidden="true">→</span></a></li>
+          <li><a href="#electronics" data-chapter="6" data-preview="3"><span class="index__num">07</span><span class="index__text"><span class="index__name">Electronics &amp; Autonomy</span><span class="index__hint">Architecture &amp; pipeline</span></span><span class="index__here">You are here</span><span class="index__arrow" aria-hidden="true">→</span></a></li>
+          <li><a href="#inspect" data-chapter="7" data-preview="3"><span class="index__num">08</span><span class="index__text"><span class="index__name">Interactive 3D</span><span class="index__hint">Orbit, explode, X-ray &amp; inspect</span></span><span class="index__here">You are here</span><span class="index__arrow" aria-hidden="true">→</span></a></li>
+          <li><a href="#evolution" data-chapter="8" data-preview="0"><span class="index__num">09</span><span class="index__text"><span class="index__name">Design evolution</span><span class="index__hint">Iterations V01 → V04</span></span><span class="index__here">You are here</span><span class="index__arrow" aria-hidden="true">→</span></a></li>
+          <li><a href="#specs" data-chapter="9" data-preview="3"><span class="index__num">10</span><span class="index__text"><span class="index__name">Specs &amp; SAUVC</span><span class="index__hint">Verified CAD &amp; compliance matrix</span></span><span class="index__here">You are here</span><span class="index__arrow" aria-hidden="true">→</span></a></li>
         </ol>
 
         <figure class="index__preview" aria-hidden="true">
@@ -123,13 +127,15 @@
   <nav class="rail" id="rail" aria-label="Chapters">
     <span class="rail__track" aria-hidden="true"><span class="rail__progress" id="rail-progress"></span></span>
     <a class="rail__item is-active" href="#hero" data-rail="0"><span class="rail__label">01 Overview</span><span class="rail__dot"></span></a>
-    <a class="rail__item" href="#glance" data-rail="1"><span class="rail__label">02 Glance</span><span class="rail__dot"></span></a>
-    <a class="rail__item" href="#exploded" data-rail="2"><span class="rail__label">03 Explode</span><span class="rail__dot"></span></a>
-    <a class="rail__item" href="#propulsion" data-rail="3"><span class="rail__label">04 Frame</span><span class="rail__dot"></span></a>
-    <a class="rail__item" href="#core" data-rail="4"><span class="rail__label">05 Core</span><span class="rail__dot"></span></a>
-    <a class="rail__item" href="#inspect" data-rail="5"><span class="rail__label">06 Inspect</span><span class="rail__dot"></span></a>
-    <a class="rail__item" href="#evolution" data-rail="6"><span class="rail__label">07 Evolution</span><span class="rail__dot"></span></a>
-    <a class="rail__item" href="#specs" data-rail="7"><span class="rail__label">08 Specs</span><span class="rail__dot"></span></a>
+    <a class="rail__item" href="#mission" data-rail="1"><span class="rail__label">02 Mission</span><span class="rail__dot"></span></a>
+    <a class="rail__item" href="#glance" data-rail="2"><span class="rail__label">03 Glance</span><span class="rail__dot"></span></a>
+    <a class="rail__item" href="#propulsion" data-rail="3"><span class="rail__label">04 Propulsion</span><span class="rail__dot"></span></a>
+    <a class="rail__item" href="#exploded" data-rail="4"><span class="rail__label">05 Mechanical</span><span class="rail__dot"></span></a>
+    <a class="rail__item" href="#core" data-rail="5"><span class="rail__label">06 Enclosure</span><span class="rail__dot"></span></a>
+    <a class="rail__item" href="#electronics" data-rail="6"><span class="rail__label">07 Systems</span><span class="rail__dot"></span></a>
+    <a class="rail__item" href="#inspect" data-rail="7"><span class="rail__label">08 Explore</span><span class="rail__dot"></span></a>
+    <a class="rail__item" href="#evolution" data-rail="8"><span class="rail__label">09 Evolution</span><span class="rail__dot"></span></a>
+    <a class="rail__item" href="#specs" data-rail="9"><span class="rail__label">10 Specs</span><span class="rail__dot"></span></a>
   </nav>
 
   <!-- Persistent WebGL 3D Stage -->
@@ -145,7 +151,7 @@
       <span class="callout-pin__dot callout-pin__dot--red"></span>
       <span class="callout-pin__line"></span>
       <span class="callout-pin__card">
-        <span class="callout-pin__tag">Corner Armor</span>
+        <span class="callout-pin__tag">Corner Guard</span>
         <span class="callout-pin__name">SIDE_COVER_SHARP ×4</span>
       </span>
     </div>
@@ -161,7 +167,7 @@
       <span class="callout-pin__dot callout-pin__dot--red"></span>
       <span class="callout-pin__line"></span>
       <span class="callout-pin__card">
-        <span class="callout-pin__tag">Primary Clamp</span>
+        <span class="callout-pin__tag">Clamp Ring</span>
         <span class="callout-pin__name">HOLDER_MAIN ×6</span>
       </span>
     </div>
@@ -169,7 +175,7 @@
       <span class="callout-pin__dot"></span>
       <span class="callout-pin__line"></span>
       <span class="callout-pin__card">
-        <span class="callout-pin__tag">Pressure Vessel</span>
+        <span class="callout-pin__tag">Pressure Enclosure</span>
         <span class="callout-pin__name">EL_HOUSING &amp; Acrylic Tube</span>
       </span>
     </div>
@@ -177,7 +183,7 @@
       <span class="callout-pin__dot"></span>
       <span class="callout-pin__line"></span>
       <span class="callout-pin__card">
-        <span class="callout-pin__tag">Power Pack</span>
+        <span class="callout-pin__tag">Internal Pack</span>
         <span class="callout-pin__name">4500_orange (155 mm)</span>
       </span>
     </div>
@@ -185,7 +191,7 @@
       <span class="callout-pin__dot callout-pin__dot--red"></span>
       <span class="callout-pin__line"></span>
       <span class="callout-pin__card">
-        <span class="callout-pin__tag">Telemetry</span>
+        <span class="callout-pin__tag">Internal Module</span>
         <span class="callout-pin__name">Hall Sensor v1</span>
       </span>
     </div>
@@ -200,17 +206,28 @@
     <span>SCROLL <span class="hud-bar__val" id="hud-scroll">0%</span></span>
   </div>
 
-  <!-- Interactive Part Toast (Inspect Mode) -->
-  <div class="part-toast" id="part-toast" role="status" aria-live="polite">
-    <span>PART</span><strong id="part-toast-name"></strong>
-  </div>
+  <!-- Interactive Component Info Panel (Inspect Mode) -->
+  <aside class="part-info" id="part-info-panel" aria-live="polite" aria-label="Selected component details">
+    <div class="part-info__head">
+      <span class="eyebrow" style="margin:0"><span class="sq" aria-hidden="true"></span>Selected component</span>
+      <button class="part-info__close" id="btn-close-part-info" type="button" aria-label="Close component panel">×</button>
+    </div>
+    <h3 class="part-info__title" id="part-toast-name">Component</h3>
+    <span class="status-badge status--pending" id="part-info-status">Integrated · Validation Pending</span>
+    <p class="part-info__role" id="part-info-role">Click any component on the 3D assembly to inspect its engineering role.</p>
+    <dl class="part-info__meta">
+      <div><dt>Material / spec</dt><dd id="part-info-material">—</dd></div>
+      <div><dt>Design rationale</dt><dd id="part-info-rationale">—</dd></div>
+    </dl>
+  </aside>
+  <div class="part-toast sr-only" id="part-toast" role="status" aria-live="polite"></div>
 
   <!-- Interactive Inspect Dock -->
   <div class="inspect-dock" id="inspect-dock" aria-label="3D inspection controls">
     <div class="inspect-dock__group">
       <label class="inspect-dock__label" for="slider-explode">Explode</label>
       <input class="inspect-dock__slider" id="slider-explode" type="range" min="0" max="100" value="0">
-      <span class="inspect-dock__label" id="slider-explode-val" style="color:var(--cyan);min-width:34px">0%</span>
+      <span class="inspect-dock__label" id="slider-explode-val" style="color:var(--accent);min-width:34px">0%</span>
     </div>
     <div class="inspect-dock__group" role="group" aria-label="Render mode">
       <button class="chip is-active" type="button" data-mode="solid">Solid</button>
@@ -227,139 +244,327 @@
     <div class="inspect-dock__group">
       <button class="chip is-active" type="button" id="btn-autorotate">Spin</button>
       <button class="chip" type="button" id="btn-reset-cam">Reset</button>
-      <button class="chip" type="button" id="btn-exit-inspect" style="border-color:var(--red);color:#ff9b9b">Done</button>
+      <button class="chip" type="button" id="btn-exit-inspect" style="border-color:rgba(248,113,113,0.55);color:#fecaca">Done</button>
     </div>
   </div>
 
   <!-- Main Scroll Content -->
   <main id="main">
-    <!-- Chapter 01: Hero -->
+    <!-- Section 01: Hero -->
     <section class="chapter-scroll chapter-scroll--hero" id="hero" data-chapter-idx="0" data-chapter-name="01 / OVERVIEW">
       <div class="chapter-sticky">
         <div class="chapter-copy chapter-copy--hero">
-          <p class="eyebrow"><span class="sq" aria-hidden="true"></span>Design Evolution · Iteration 04</p>
-          <h1 class="display-xl wordmark">MACE<span class="wordmark__accent">ROV</span></h1>
+          <p class="eyebrow"><span class="sq" aria-hidden="true"></span>MACE Robotics · Autonomous Underwater Systems</p>
+          <h1 class="display-xl wordmark">Beyond the<br><span class="wordmark__accent">surface.</span></h1>
+          <p class="hero-sub">Engineering an autonomous vehicle for the underwater world.</p>
           <p class="lead hero-lead">
-            An interactive look inside the latest underwater airframe — built straight from the live CAD assembly. Scroll to orbit, disassemble part by part, and trace all four design iterations.
+            MACE ROV is an autonomous underwater vehicle being developed by the MACE Robotics team for mission-based underwater operation. Its integrated mechanical, propulsion, electronics, and computing systems are designed to support controlled movement, environmental perception, and autonomous task execution.
           </p>
+          <ul class="meta-chips" aria-label="Platform summary">
+            <li>Autonomous Underwater Vehicle</li>
+            <li>8-Thruster Configuration</li>
+            <li>SAUVC Competition Platform</li>
+          </ul>
           <div class="hero-actions">
-            <a class="btn btn--primary" href="#exploded">Explore disassembly ↓</a>
-            <button class="btn" id="btn-hero-inspect" type="button">Free 3D inspect</button>
-            <a class="btn" href="#evolution">4-stage journey</a>
+            <a class="btn btn--primary" href="#exploded">Explore the vehicle ↓</a>
+            <button class="btn" id="btn-hero-inspect" type="button">Interactive 3D</button>
+            <a class="btn" href="#mission">Mission &amp; status</a>
           </div>
         </div>
         <div class="scroll-cue" aria-hidden="true">
-          <span>Scroll to disassemble</span>
+          <span>Scroll to explore</span>
           <span class="scroll-cue__bar"></span>
         </div>
       </div>
     </section>
 
-    <!-- Chapter 02: At a Glance -->
-    <section class="chapter-scroll chapter-scroll--med" id="glance" data-chapter-idx="1" data-chapter-name="02 / AT A GLANCE">
+    <!-- Section 02: Mission -->
+    <section class="surface-section" id="mission" data-chapter-idx="1" data-chapter-name="02 / MISSION">
+      <div class="section-inner">
+        <div class="section-head">
+          <div>
+            <p class="eyebrow"><span class="sq" aria-hidden="true"></span>02 · Mission</p>
+            <h2 class="display-lg">Built for the mission.<br>Designed for autonomy.</h2>
+          </div>
+          <p class="section-note">
+            The vehicle is being developed to operate underwater while carrying out mission-specific tasks without continuous human control — combining control, navigation, perception, and target interaction.
+          </p>
+        </div>
+
+        <div class="mission-grid">
+          <article class="info-card">
+            <div class="info-card__top">
+              <span class="info-card__idx">01</span>
+              <span class="status-badge status--pending">Integrated · Validation Pending</span>
+            </div>
+            <h3>Controlled underwater movement</h3>
+            <p>Multi-axis propulsion and Pixhawk/ArduSub foundation for stable station-keeping, heading control, and directional translation underwater.</p>
+          </article>
+
+          <article class="info-card">
+            <div class="info-card__top">
+              <span class="info-card__idx">02</span>
+              <span class="status-badge status--dev">In Development</span>
+            </div>
+            <h3>Environmental perception</h3>
+            <p>Sensor data acquisition and vision-based processing under development to detect and interpret relevant underwater targets and pool markers.</p>
+          </article>
+
+          <article class="info-card">
+            <div class="info-card__top">
+              <span class="info-card__idx">03</span>
+              <span class="status-badge status--plan">Planned</span>
+            </div>
+            <h3>SAUVC mission execution</h3>
+            <p>Task-specific autonomous sequences will be added once verified against the current official Singapore AUV Challenge (SAUVC) rulebook PDF.</p>
+          </article>
+        </div>
+
+        <p class="honesty-note">
+          <strong>Rulebook verification note:</strong> Exact SAUVC task descriptions, scoring rules, vehicle envelope limits, voltage restrictions, and participation year will be published here only after verification against the current official SAUVC rulebook PDF.
+        </p>
+      </div>
+    </section>
+
+    <!-- Section 03: Vehicle at a Glance -->
+    <section class="chapter-scroll chapter-scroll--med chapter-scroll--scrim-left" id="glance" data-chapter-idx="2" data-chapter-name="03 / AT A GLANCE">
       <div class="chapter-sticky">
         <div class="chapter-copy" data-reveal style="margin-top:2vh">
-          <p class="eyebrow"><span class="sq sq--cyan" aria-hidden="true"></span>At a glance</p>
-          <h2 class="display-lg">Compact footprint.<br>Modular metal frame.</h2>
-          <p class="lead" style="font-size:0.96rem">
-            Measured directly from the Fusion 360 STEP assembly — symmetric around a 100&nbsp;mm acrylic pressure tube.
+          <p class="eyebrow"><span class="sq sq--teal" aria-hidden="true"></span>03 · Vehicle at a glance</p>
+          <h2 class="display-lg">The platform,<br>at a glance.</h2>
+          <p class="lead">
+            Verified CAD geometry paired with the team's current control-system stack. Unconfirmed metrics such as mass, battery capacity, and depth rating are intentionally omitted until physically measured.
           </p>
         </div>
 
-        <div class="metrics-grid" data-reveal>
-          <div class="metric-card">
-            <div class="metric-card__num">491.6<span>mm</span></div>
-            <div class="metric-card__label">Overall Span (Z)</div>
+        <div class="glance-strip" data-reveal>
+          <div class="glance-item">
+            <span class="glance-item__label">Vehicle type</span>
+            <strong class="glance-item__val">AUV</strong>
+            <span class="glance-item__note">SAUVC platform · In development</span>
           </div>
-          <div class="metric-card">
-            <div class="metric-card__num">487.5<span>mm</span></div>
-            <div class="metric-card__label">Overall Width (X)</div>
+          <div class="glance-item">
+            <span class="glance-item__label">CAD envelope (X × Z × Y)</span>
+            <strong class="glance-item__val">487.5 × 491.6 × 120.3 mm</strong>
+            <span class="glance-item__note">From ROV_MAN_METAL_SHARP.step</span>
           </div>
-          <div class="metric-card">
-            <div class="metric-card__num">120.3<span>mm</span></div>
-            <div class="metric-card__label">Profile Height (Y)</div>
+          <div class="glance-item">
+            <span class="glance-item__label">Propulsion</span>
+            <strong class="glance-item__val">8 Thrusters</strong>
+            <span class="glance-item__note">4 inner vertical · 4 corner vectored</span>
           </div>
-          <div class="metric-card">
-            <div class="metric-card__num">60<span>parts</span></div>
-            <div class="metric-card__label">Unique STEP Products</div>
+          <div class="glance-item">
+            <span class="glance-item__label">Control foundation</span>
+            <strong class="glance-item__val">Pixhawk 2.4.8 / ArduSub 4.7.2</strong>
+            <span class="glance-item__note">QGroundControl interface</span>
           </div>
         </div>
       </div>
     </section>
 
-    <!-- Chapter 03: Exploded Assembly (Signature Tall Pinned Section) -->
-    <section class="chapter-scroll chapter-scroll--tall chapter-scroll--scrim-left" id="exploded" data-chapter-idx="2" data-chapter-name="03 / DISASSEMBLY">
-      <div class="chapter-sticky">
-        <div class="chapter-copy" data-reveal style="margin-bottom:auto;margin-top:2vh">
-          <p class="eyebrow"><span class="sq" aria-hidden="true"></span>Frame by frame disassembly</p>
-          <h2 class="display-lg">Taken apart.<br>Every sub-assembly.</h2>
-          <p class="lead" style="font-size:0.95rem">
-            Scroll to separate the corner guards, arm plates, thruster pods, C-channel struts, clamping rings, endcaps, and internal electronics sled along their real assembly axes.
-          </p>
-        </div>
-      </div>
-    </section>
-
-    <!-- Chapter 04: Propulsion & Frame -->
+    <!-- Section 04: Propulsion & Movement -->
     <section class="chapter-scroll chapter-scroll--med chapter-scroll--scrim-right" id="propulsion" data-chapter-idx="3" data-chapter-name="04 / PROPULSION">
       <div class="chapter-sticky">
         <div class="chapter-copy chapter-copy--right" data-reveal>
-          <p class="eyebrow"><span class="sq" aria-hidden="true"></span>Propulsion &amp; skeleton frame</p>
-          <h2 class="display-lg">Guarded corners.<br>Open-frame arms.</h2>
-          <p class="lead" style="font-size:0.95rem">
-            Four twin-layered skeleton arms tie the central <code>HOLDER_MAIN</code> clamping rings to angled <code>SIDE_COVER_SHARP</code> guards shielding the outer <code>U2_Mini</code> thruster array and vertical heave pods.
+          <p class="eyebrow"><span class="sq" aria-hidden="true"></span>04 · Propulsion &amp; movement</p>
+          <h2 class="display-lg">Control in<br>every direction.</h2>
+          <p class="lead">
+            The eight-thruster arrangement is designed to provide multi-axis manoeuvrability. Coordinating individual thruster outputs lets the control system generate forces and moments for translation and heading control.
           </p>
+          <div class="dof-list" aria-label="Degrees of freedom">
+            <div class="dof-item"><strong>Surge</strong><span>Forward / reverse translation</span></div>
+            <div class="dof-item"><strong>Sway</strong><span>Lateral translation</span></div>
+            <div class="dof-item"><strong>Heave</strong><span>Vertical depth movement</span></div>
+            <div class="dof-item"><strong>Yaw</strong><span>Heading rotation</span></div>
+          </div>
+          <div class="inline-thrust" role="group" aria-label="Preview thruster spin modes">
+            <span class="inline-thrust__label">Preview propellers:</span>
+            <button class="chip is-active" type="button" data-thrust="off">Off</button>
+            <button class="chip" type="button" data-thrust="hover">Hover</button>
+            <button class="chip" type="button" data-thrust="forward">Fwd</button>
+            <button class="chip" type="button" data-thrust="dive">Dive</button>
+          </div>
+          <p class="micro-note">Pitch/roll capability and exact motor spin directions: to be confirmed after ArduSub frame-mix validation. Propeller preview is visual only.</p>
         </div>
       </div>
     </section>
 
-    <!-- Chapter 05: Pressure Core -->
-    <section class="chapter-scroll chapter-scroll--med chapter-scroll--scrim-left" id="core" data-chapter-idx="4" data-chapter-name="05 / PRESSURE CORE">
+    <!-- Section 05: Mechanical Architecture / Exploded Disassembly -->
+    <section class="chapter-scroll chapter-scroll--tall chapter-scroll--scrim-left" id="exploded" data-chapter-idx="4" data-chapter-name="05 / MECHANICAL">
+      <div class="chapter-sticky">
+        <div class="chapter-copy" data-reveal style="margin-bottom:auto;margin-top:2vh">
+          <p class="eyebrow"><span class="sq sq--teal" aria-hidden="true"></span>05 · Mechanical architecture</p>
+          <h2 class="display-lg">Engineered around<br>the environment.</h2>
+          <p class="lead">
+            The mechanical system brings propulsion, pressure enclosure, and onboard components together around stability, protection, and practical assembly. Scroll to separate each sub-assembly along its real CAD axis.
+          </p>
+          <ul class="key-points">
+            <li>Twin-plate skeleton arms with <code>C_CHANNEL</code> cross-bracing</li>
+            <li>Angled <code>SIDE_COVER_SHARP</code> corner thruster guards</li>
+            <li>Six <code>HOLDER_MAIN</code> clamping rings around the central hull</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 06: Pressure Hull & Electronics Enclosure -->
+    <section class="chapter-scroll chapter-scroll--med chapter-scroll--scrim-left" id="core" data-chapter-idx="5" data-chapter-name="06 / ENCLOSURE">
       <div class="chapter-sticky">
         <div class="chapter-copy" data-reveal>
-          <p class="eyebrow"><span class="sq sq--cyan" aria-hidden="true"></span>Sealed electronics vessel</p>
-          <h2 class="display-lg">Clear housing.<br>Modular sled inside.</h2>
-          <p class="lead" style="font-size:0.95rem">
-            <code>EL_HOUSING</code> pairs a 280&nbsp;mm × Ø100&nbsp;mm clear acrylic tube with front (<code>endcap_3mm</code>) and rear (<code>endcap_24_11_26</code>) seals, carrying the sled, red tray, <code>4500_orange</code> pack, and <code>Hall Sensor v1</code>.
+          <p class="eyebrow"><span class="sq" aria-hidden="true"></span>06 · Pressure hull &amp; enclosure</p>
+          <h2 class="display-lg">Protecting the<br>system within.</h2>
+          <p class="lead">
+            <code>EL_HOUSING</code> houses sensitive electronics inside a 280&nbsp;mm × Ø100&nbsp;mm clear acrylic tube with front (<code>endcap_3mm</code>) and rear (<code>endcap_24_11_26</code>) closures, carrying the removable sled, tray, <code>4500_orange</code> pack envelope, and <code>Hall Sensor v1</code>.
           </p>
+          <div class="status-row">
+            <span class="status-badge status--pending">Pressure test · Validation Pending</span>
+          </div>
+          <p class="micro-note">Operating depth, wall-thickness rating, and O-ring groove tolerances are omitted until confirmed by calculation and physical pressure testing.</p>
         </div>
       </div>
     </section>
 
-    <!-- Chapter 06: Reassembly & Free Orbit Prompt -->
-    <section class="chapter-scroll" id="inspect" data-chapter-idx="5" data-chapter-name="06 / INTERACTIVE 3D">
+    <!-- Section 07 & 08: Electronics Architecture + Autonomy Pipeline -->
+    <section class="surface-section surface-section--alt" id="electronics" data-chapter-idx="6" data-chapter-name="07 / SYSTEMS">
+      <div class="section-inner">
+        <div class="section-head">
+          <div>
+            <p class="eyebrow"><span class="sq sq--teal" aria-hidden="true"></span>07 · Electronics &amp; control architecture</p>
+            <h2 class="display-lg">The systems that<br>bring it to life.</h2>
+          </div>
+          <p class="section-note">
+            Pixhawk 2.4.8 running ArduSub 4.7.2 provides the vehicle-control foundation, while onboard computing and autonomy integration remain under active development.
+          </p>
+        </div>
+
+        <!-- Clean Technical Block Diagram -->
+        <div class="arch-diagram" role="region" aria-label="System architecture diagram">
+          <div class="arch-row">
+            <div class="arch-node">
+              <span class="arch-node__tag">Power</span>
+              <h4>Battery &amp; PDB</h4>
+              <p>Chemistry &amp; voltage: TBD</p>
+              <span class="status-badge status--pending">Validation Pending</span>
+            </div>
+            <span class="arch-arrow" aria-hidden="true">→</span>
+            <div class="arch-node">
+              <span class="arch-node__tag">Drive</span>
+              <h4>ESCs</h4>
+              <p>Motor controllers · Spec TBD</p>
+              <span class="status-badge status--pending">Validation Pending</span>
+            </div>
+            <span class="arch-arrow" aria-hidden="true">→</span>
+            <div class="arch-node arch-node--accent">
+              <span class="arch-node__tag">Actuation</span>
+              <h4>8× U2_Mini Thrusters</h4>
+              <p>4 vertical · 4 corner vectored</p>
+              <span class="status-badge status--pending">Validation Pending</span>
+            </div>
+          </div>
+
+          <div class="arch-connector" aria-hidden="true"><span>↑ Control signals</span><span>↓ Telemetry &amp; status</span></div>
+
+          <div class="arch-row">
+            <div class="arch-node arch-node--accent">
+              <span class="arch-node__tag">Control Foundation</span>
+              <h4>Pixhawk 2.4.8</h4>
+              <p>ArduSub 4.7.2 firmware</p>
+              <span class="status-badge status--pending">Integrated</span>
+            </div>
+            <span class="arch-arrow" aria-hidden="true">↔</span>
+            <div class="arch-node">
+              <span class="arch-node__tag">Ground Station</span>
+              <h4>QGroundControl</h4>
+              <p>Configuration &amp; telemetry UI</p>
+              <span class="status-badge status--pending">Integrated</span>
+            </div>
+            <span class="arch-arrow" aria-hidden="true">↔</span>
+            <div class="arch-node">
+              <span class="arch-node__tag">Autonomy Compute</span>
+              <h4>Onboard Computer</h4>
+              <p>Exact model: To be confirmed</p>
+              <span class="status-badge status--dev">In Development</span>
+            </div>
+          </div>
+
+          <div class="arch-legend">
+            <span><i class="legend-dot legend-dot--power"></i>Power &amp; drive path</span>
+            <span><i class="legend-dot legend-dot--ctrl"></i>Control &amp; telemetry (exact bus protocols confirmed during wiring)</span>
+          </div>
+        </div>
+
+        <!-- Section 08: Autonomy Pipeline -->
+        <div class="sub-section-block">
+          <div class="section-head section-head--compact">
+            <div>
+              <p class="eyebrow"><span class="sq" aria-hidden="true"></span>08 · Autonomy pipeline</p>
+              <h2 class="display-md">From observation to action.</h2>
+            </div>
+            <p class="section-note">
+              Autonomous operation depends on connecting sensing, state estimation, decision-making, and vehicle control into a reliable mission workflow.
+            </p>
+          </div>
+
+          <div class="pipeline-grid">
+            <article class="pipe-card">
+              <div class="pipe-card__top"><span>01</span><span class="status-badge status--dev">In Development</span></div>
+              <h3>Sense</h3>
+              <p>Collect orientation, pressure/depth, and visual information from onboard sensors.</p>
+            </article>
+            <article class="pipe-card">
+              <div class="pipe-card__top"><span>02</span><span class="status-badge status--dev">In Development</span></div>
+              <h3>Perceive</h3>
+              <p>Interpret relevant features and markers in the underwater environment.</p>
+            </article>
+            <article class="pipe-card">
+              <div class="pipe-card__top"><span>03</span><span class="status-badge status--plan">Planned</span></div>
+              <h3>Plan</h3>
+              <p>Determine the next navigation waypoint or mission action based on detected state.</p>
+            </article>
+            <article class="pipe-card">
+              <div class="pipe-card__top"><span>04</span><span class="status-badge status--pending">Integrated</span></div>
+              <h3>Control</h3>
+              <p>Translate desired motion into ArduSub commands across the eight-thruster layout.</p>
+            </article>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 09: Interactive 3D Explorer Prompt -->
+    <section class="chapter-scroll" id="inspect" data-chapter-idx="7" data-chapter-name="08 / EXPLORE 3D">
       <div class="chapter-sticky">
         <div class="chapter-copy chapter-copy--center chapter-copy--bottom" data-reveal>
           <div class="copy-panel--pill">
-            <p class="eyebrow" style="justify-content:center;margin-bottom:8px"><span class="sq sq--cyan" aria-hidden="true"></span>Reassembled &amp; unlocked</p>
-            <h2 class="display-lg" style="font-size:clamp(1.7rem,3vw,2.4rem)">Take control of the 3D assembly.</h2>
-            <p class="lead" style="margin:10px auto 0;font-size:0.92rem">
-              Orbit 360°, drag the Explode slider, switch Solid / X-Ray / Wireframe, or click any part to read its CAD name.
+            <p class="eyebrow" style="justify-content:center;margin-bottom:8px"><span class="sq sq--teal" aria-hidden="true"></span>09 · Interactive 3D explorer</p>
+            <h2 class="display-md">Explore the engineering.</h2>
+            <p class="lead" style="margin:10px auto 0;font-size:0.94rem">
+              Orbit 360°, zoom into fasteners and thrusters, drag the Explode slider, switch Solid / X-Ray / Wireframe, test propeller spin modes, or click any component to read its role and status.
             </p>
-            <div class="hero-actions" style="justify-content:center;margin-top:18px">
-              <button class="btn btn--primary" id="btn-launch-inspect" type="button">Enter 3D Inspect Mode</button>
+            <div class="hero-actions" style="justify-content:center;margin-top:20px">
+              <button class="btn btn--primary" id="btn-launch-inspect" type="button">Enter 3D Explorer</button>
             </div>
           </div>
         </div>
       </div>
     </section>
 
-    <!-- Chapter 07: Design Evolution (Versions 01 → 04) -->
-    <section class="surface-section" id="evolution" data-chapter-idx="6" data-chapter-name="07 / EVOLUTION">
+    <!-- Section 10: Design Evolution (Versions 01 → 04) -->
+    <section class="surface-section" id="evolution" data-chapter-idx="8" data-chapter-name="09 / EVOLUTION">
       <div class="section-inner">
         <div class="section-head">
           <div>
-            <p class="eyebrow"><span class="sq sq--cyan" aria-hidden="true"></span>Design Evolution / Four Iterations</p>
-            <h2 class="display-lg">From concept to an<br>integrated R.O.V. platform.</h2>
+            <p class="eyebrow"><span class="sq" aria-hidden="true"></span>10 · Design evolution</p>
+            <h2 class="display-lg">Designed. Built. Refined.</h2>
           </div>
           <p class="section-note">
-            Original CAD renders retained as supplied, ordered from initial concept to the latest frame. Click any stage to inspect its changes and compare it directly against Version 04.
+            Original supplied CAD renders ordered chronologically from initial concept to the current Version 04 frame loaded in the 3D explorer.
           </p>
         </div>
 
         <div class="evo-track" id="evo-track" role="tablist" aria-label="Design iterations">
           <button class="evo-card" type="button" role="tab" aria-selected="false" data-evo="0">
-            <span class="evo-card__ver">Version 01</span>
+            <span class="evo-card__ver">Iteration 01</span>
             <span class="evo-card__title">Initial Concept</span>
             <span class="evo-card__media">
               <img src="assets/evolution/v1.webp" alt="Version 01 initial concept CAD render" loading="lazy">
@@ -369,7 +574,7 @@
           </button>
 
           <button class="evo-card" type="button" role="tab" aria-selected="false" data-evo="1">
-            <span class="evo-card__ver">Version 02</span>
+            <span class="evo-card__ver">Iteration 02</span>
             <span class="evo-card__title">Refined Body</span>
             <span class="evo-card__media">
               <img src="assets/evolution/v2.webp" alt="Version 02 refined body CAD render" loading="lazy">
@@ -379,7 +584,7 @@
           </button>
 
           <button class="evo-card" type="button" role="tab" aria-selected="false" data-evo="2">
-            <span class="evo-card__ver">Version 03</span>
+            <span class="evo-card__ver">Iteration 03</span>
             <span class="evo-card__title">Structural Detail</span>
             <span class="evo-card__media">
               <img src="assets/evolution/v3.webp" alt="Version 03 structural detail CAD render" loading="lazy">
@@ -389,7 +594,7 @@
           </button>
 
           <button class="evo-card is-selected" type="button" role="tab" aria-selected="true" data-evo="3">
-            <span class="evo-card__ver">Version 04</span>
+            <span class="evo-card__ver">Iteration 04</span>
             <span class="evo-card__title">Latest Frame</span>
             <span class="evo-card__media">
               <img src="assets/evolution/v4.webp" alt="Version 04 latest frame CAD render" loading="lazy">
@@ -413,15 +618,15 @@
 
           <div class="evo-notes" id="evo-notes">
             <div>
-              <p class="eyebrow" style="margin-bottom:4px"><span class="sq" id="evo-sq" aria-hidden="true"></span><span id="evo-note-ver">VERSION 04 · LATEST FRAME</span></p>
-              <h3 id="evo-note-title">Frame redesign</h3>
+              <p class="eyebrow" style="margin-bottom:6px"><span class="sq" id="evo-sq" aria-hidden="true"></span><span id="evo-note-ver">VERSION 04 · LATEST FRAME</span></p>
+              <h3 id="evo-note-title">Frame redesign (Current CAD)</h3>
               <p id="evo-note-desc">
-                Transitions from a solid outer shell into a lightweight, sharp-edged metal exoskeleton frame with angled corner thruster guards, modular C-channel cross bracing, and clamping rings around the transparent pressure vessel.
+                Current CAD baseline loaded in the interactive 3D viewer: transitions from closed fairings to a twin-plate skeleton frame with angled corner guards, C-channel struts, and six clamping rings around the acrylic tube.
               </p>
               <ul class="evo-highlights" id="evo-note-list">
-                <li>Skeletonized twin-plate arm geometry reduces closed fairing surface area</li>
-                <li>Dedicated SIDE_COVER_SHARP corner armor shields horizontal thrusters</li>
-                <li>Six HOLDER_MAIN rings &amp; C-channel struts tie hull and frame rigidly together</li>
+                <li>Changed: Open-frame twin plates, SIDE_COVER_SHARP guards, and C_CHANNEL bracing</li>
+                <li>Why: Better service access, modular assembly, and rigid thruster alignment</li>
+                <li>Remaining: Full physical pool/pressure validation pending</li>
               </ul>
             </div>
 
@@ -436,53 +641,56 @@
       </div>
     </section>
 
-    <!-- Chapter 08: Specifications & CAD Bill of Materials -->
-    <section class="surface-section surface-section--alt" id="specs" data-chapter-idx="7" data-chapter-name="08 / SPECS">
+    <!-- Section 11: Competition Requirements & Verified Specs -->
+    <section class="surface-section surface-section--alt" id="specs" data-chapter-idx="9" data-chapter-name="10 / SPECS">
       <div class="section-inner">
         <div class="section-head">
           <div>
-            <p class="eyebrow"><span class="sq" aria-hidden="true"></span>Technical Record</p>
-            <h2 class="display-lg">Every verified CAD figure<br>in one place.</h2>
+            <p class="eyebrow"><span class="sq sq--teal" aria-hidden="true"></span>11 · Specifications &amp; SAUVC requirements</p>
+            <h2 class="display-lg">Engineering to meet<br>the challenge.</h2>
           </div>
           <p class="section-note">
-            Extracted directly from <code>ROV_MAN_METAL_SHARP.step</code> (Autodesk Translation Framework v15.17, STEP AP214) and the converted <code>rov.glb</code> assembly.
+            Verified directly from <code>ROV_MAN_METAL_SHARP.step</code> (Autodesk Translation Framework v15.17, AP214) and team-confirmed control context. Unconfirmed values are marked accordingly.
           </p>
         </div>
 
         <div class="tabs" role="tablist" aria-label="Specification categories">
-          <button class="tab-btn" type="button" role="tab" aria-selected="true" aria-controls="panel-envelope" id="tab-envelope">Envelope</button>
+          <button class="tab-btn" type="button" role="tab" aria-selected="true" aria-controls="panel-envelope" id="tab-envelope">Envelope &amp; Control</button>
           <button class="tab-btn" type="button" role="tab" aria-selected="false" aria-controls="panel-materials" id="tab-materials">Materials</button>
           <button class="tab-btn" type="button" role="tab" aria-selected="false" aria-controls="panel-core" id="tab-core">Core &amp; Propulsion</button>
           <button class="tab-btn" type="button" role="tab" aria-selected="false" aria-controls="panel-bom" id="tab-bom">CAD Assembly</button>
+          <button class="tab-btn" type="button" role="tab" aria-selected="false" aria-controls="panel-sauvc" id="tab-sauvc">SAUVC Matrix</button>
         </div>
 
         <div class="spec-panel" role="tabpanel" id="panel-envelope" aria-labelledby="tab-envelope">
           <dl style="margin:0">
-            <div class="spec-row"><dt>Source file</dt><dd>ROV_MAN_METAL_SHARP.step (AP214, 82.2 MB)</dd></div>
+            <div class="spec-row"><dt>Vehicle type</dt><dd>Autonomous Underwater Vehicle (SAUVC platform)</dd></div>
+            <div class="spec-row"><dt>Flight controller &amp; firmware</dt><dd>Pixhawk 2.4.8 · ArduSub 4.7.2 · QGroundControl</dd></div>
+            <div class="spec-row"><dt>Source CAD file</dt><dd>ROV_MAN_METAL_SHARP.step (AP214, 82.2 MB)</dd></div>
             <div class="spec-row"><dt>Web 3D asset</dt><dd>assets/models/rov.glb (8.75 MB · 461,908 triangles)</dd></div>
             <div class="spec-row"><dt>Width (X-axis, hull axis)</dt><dd>487.5 mm (−243.7 to +243.7 mm)</dd></div>
             <div class="spec-row"><dt>Profile Height (Y-axis)</dt><dd>120.3 mm (−60.1 to +60.1 mm)</dd></div>
             <div class="spec-row"><dt>Overall Span (Z-axis)</dt><dd>491.6 mm (−245.8 to +245.8 mm)</dd></div>
-            <div class="spec-row"><dt>Hierarchy nodes</dt><dd>91 named nodes · 82 geometry instances · 60 unique STEP products</dd></div>
             <div class="spec-row"><dt>Pressure tube envelope</dt><dd>280.0 × 100.0 × 100.0 mm (clear acrylic cylinder)</dd></div>
+            <div class="spec-row"><dt>Mass / Depth rating / Battery Wh</dt><dd><span class="status-badge status--plan">To be confirmed</span> Pending physical measurement &amp; testing</dd></div>
           </dl>
         </div>
 
         <div class="spec-panel" role="tabpanel" id="panel-materials" aria-labelledby="tab-materials" hidden>
           <dl style="margin:0">
-            <div class="spec-row"><dt>Frame &amp; corner guards</dt><dd><span class="spec-swatch" style="background:#bf1c1c"></span>ABS / Anodized Crimson (HOLDER_MAIN, SIDE_COVER_SHARP, arms, tray)</dd></div>
-            <div class="spec-row"><dt>Pressure vessel &amp; viewport</dt><dd><span class="spec-swatch" style="background:rgba(240,244,248,0.45)"></span>Acrylic (Clear) — rendered transmissive in 3D view</dd></div>
-            <div class="spec-row"><dt>Structural brackets</dt><dd><span class="spec-swatch" style="background:#f5f5f6"></span>Aluminum – Bead Blasted (C_CHANNEL cross struts)</dd></div>
-            <div class="spec-row"><dt>Thrusters &amp; collars</dt><dd><span class="spec-swatch" style="background:#1c1d22"></span>Powder Coat / Anodized Black (U2_Mini pods, Component18)</dd></div>
-            <div class="spec-row"><dt>Hardware &amp; pods</dt><dd><span class="spec-swatch" style="background:#9fa0a0"></span>Steel – Satin (DIN 912 M3×14 / M3×16 fasteners, nuts, top pod)</dd></div>
-            <div class="spec-row"><dt>Power pack</dt><dd><span class="spec-swatch" style="background:#e9740e"></span>High-visibility Orange (4500_orange internal pack)</dd></div>
-            <div class="spec-row"><dt>Sensor accents</dt><dd><span class="spec-swatch" style="background:#f0e408"></span>Signal Yellow &amp; Satin Metals (Hall Sensor v1)</dd></div>
+            <div class="spec-row"><dt>Frame &amp; corner guards</dt><dd><span class="spec-swatch" style="background:#941a20"></span>ABS / Anodized crimson finish (HOLDER_MAIN, SIDE_COVER_SHARP, arms, tray)</dd></div>
+            <div class="spec-row"><dt>Pressure vessel &amp; viewport</dt><dd><span class="spec-swatch" style="background:rgba(220,234,246,0.5)"></span>Acrylic (Clear) — rendered transmissive in 3D view</dd></div>
+            <div class="spec-row"><dt>Structural brackets</dt><dd><span class="spec-swatch" style="background:#9096a0"></span>Aluminum – Bead Blasted (C_CHANNEL cross struts)</dd></div>
+            <div class="spec-row"><dt>Thrusters &amp; collars</dt><dd><span class="spec-swatch" style="background:#1d1f24"></span>Powder Coat / Anodized Black (U2_Mini pods, Component18)</dd></div>
+            <div class="spec-row"><dt>Hardware &amp; pods</dt><dd><span class="spec-swatch" style="background:#a3a8b0"></span>Steel – Satin (DIN 912 M3×14 / M3×16 fasteners, nuts, top pod)</dd></div>
+            <div class="spec-row"><dt>Internal pack</dt><dd><span class="spec-swatch" style="background:#d85c14"></span>High-visibility Orange (4500_orange internal pack envelope)</dd></div>
+            <div class="spec-row"><dt>Sensor accents</dt><dd><span class="spec-swatch" style="background:#dcc228"></span>Signal Yellow &amp; Satin Metals (Hall Sensor v1)</dd></div>
           </dl>
         </div>
 
         <div class="spec-panel" role="tabpanel" id="panel-core" aria-labelledby="tab-core" hidden>
           <dl style="margin:0">
-            <div class="spec-row"><dt>Propulsion architecture</dt><dd>U2_Mini / U2_Mini_V2 array — 4 inner vertical heave + 4 outer corner horizontal pods (CAD contains 1 overlapping mirrored instance at −178.9, 187.9 mm)</dd></div>
+            <div class="spec-row"><dt>Propulsion architecture</dt><dd>Eight-thruster U2_Mini / U2_Mini_V2 array — 4 inner vertical heave + 4 outer corner vectored pods</dd></div>
             <div class="spec-row"><dt>Corner protection</dt><dd>SIDE_COVER_SHARP ×4 (114.9 × 100.1 × 120.4 mm each)</dd></div>
             <div class="spec-row"><dt>Arm plates</dt><dd>arm ×4 (408.5 × 6.0 × 114.9 mm twin upper/lower plates)</dd></div>
             <div class="spec-row"><dt>Front endcap</dt><dd>endcap_3mm_final_useful_print Copy (49.7 × 102.7 × 100.0 mm)</dd></div>
@@ -504,11 +712,62 @@
             <div class="bom-item"><div class="bom-item__group">Frame Rings</div><div class="bom-item__name">HOLDER_MAIN</div><div class="bom-item__count">6 rings (3 upper · 3 lower)</div></div>
             <div class="bom-item"><div class="bom-item__group">Hull Collars</div><div class="bom-item__name">Component18</div><div class="bom-item__count">3 clamps at x = −115, 0, +115</div></div>
             <div class="bom-item"><div class="bom-item__group">Arm Plates</div><div class="bom-item__name">arm (mirrors)</div><div class="bom-item__count">4 plates · 408.5 mm span</div></div>
-            <div class="bom-item"><div class="bom-item__group">Cross Struts</div><div class="bom-item__name">C_CHANNEL</div><div class="bom-item__count">13 channel instances</div></div>
-            <div class="bom-item"><div class="bom-item__group">Propulsion</div><div class="bom-item__name">U2_Mini / U2_Mini_V2</div><div class="bom-item__count">Inner heave + corner pods</div></div>
+            <div class="bom-item"><div class="bom-item__group">Cross Struts</div><div class="bom-item__name">C_CHANNEL</div><div class="bom-item__count">Full 4-corner symmetry applied in viewer</div></div>
+            <div class="bom-item"><div class="bom-item__group">Propulsion</div><div class="bom-item__name">U2_Mini / U2_Mini_V2</div><div class="bom-item__count">8 pods · 3-blade spinning props</div></div>
             <div class="bom-item"><div class="bom-item__group">Top Module</div><div class="bom-item__name">Component72 &amp; mount</div><div class="bom-item__count">2 dorsal components</div></div>
             <div class="bom-item"><div class="bom-item__group">Fasteners</div><div class="bom-item__name">DIN 912 M3 &amp; nuts</div><div class="bom-item__count">11 screws · 3 nuts</div></div>
           </div>
+        </div>
+
+        <div class="spec-panel" role="tabpanel" id="panel-sauvc" aria-labelledby="tab-sauvc" hidden>
+          <div class="matrix-wrap">
+            <table class="compliance-table">
+              <thead>
+                <tr>
+                  <th>Rulebook Category</th>
+                  <th>Subsystem</th>
+                  <th>Current Status / Note</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>Vehicle Envelope &amp; Mass Limits</td>
+                  <td>Mechanical Frame</td>
+                  <td><span class="status-badge status--plan">Verify vs PDF</span> CAD envelope is 487.5 × 491.6 × 120.3 mm; mass to be measured.</td>
+                </tr>
+                <tr>
+                  <td>Power, Voltage &amp; Kill Switch</td>
+                  <td>Electrical / PDB</td>
+                  <td><span class="status-badge status--plan">Verify vs PDF</span> Exact battery spec &amp; safety disconnect documentation pending.</td>
+                </tr>
+                <tr>
+                  <td>Waterproofing &amp; Enclosure Safety</td>
+                  <td>EL_HOUSING</td>
+                  <td><span class="status-badge status--pending">Validation Pending</span> Physical pool/pressure testing required before claiming compliance.</td>
+                </tr>
+                <tr>
+                  <td>Autonomous Mission Tasks</td>
+                  <td>Perception / Control</td>
+                  <td><span class="status-badge status--dev">In Development</span> Task list &amp; scoring to be added from current official SAUVC rulebook PDF.</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 12: Closing Section -->
+    <section class="surface-section closing-section" id="closing">
+      <div class="section-inner closing-inner">
+        <p class="eyebrow" style="justify-content:center"><span class="sq sq--teal" aria-hidden="true"></span>MACE Robotics</p>
+        <h2 class="display-lg">The next frontier is underwater.</h2>
+        <p class="lead closing-lead">
+          From mechanical design and propulsion integration to sensing and autonomy, MACE ROV represents an ongoing effort to engineer a capable underwater robotic platform. Each design iteration moves the system closer to reliable, mission-ready operation.
+        </p>
+        <div class="hero-actions" style="justify-content:center;margin-top:26px">
+          <a class="btn btn--primary" href="#hero">Back to top ↑</a>
+          <button class="btn" id="btn-closing-inspect" type="button">Explore 3D model</button>
         </div>
       </div>
     </section>
@@ -516,12 +775,11 @@
 
   <footer class="site-footer">
     <div class="footer-inner">
-      <span>MACEROV · From concept to a more integrated platform</span>
-      <span>Built from ROV_MAN_METAL_SHARP.step &amp; supplied evolution renders</span>
+      <span>MACE ROBOTICS · AUTONOMOUS UNDERWATER VEHICLE DEVELOPMENT</span>
+      <span>CAD source: ROV_MAN_METAL_SHARP.step · Competition specs pending official SAUVC rulebook verification</span>
     </div>
   </footer>
 
-  <script type="module" src="app.js?v=5"></script>
+  <script type="module" src="app.js?v=6"></script>
 </body>
 </html>
-

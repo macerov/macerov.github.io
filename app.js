@@ -6,6 +6,7 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { COMPONENT_INFO, STATUS_META, EVO_DATA } from './content.js?v=6';
 
 const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const clamp = (v, min, max) => Math.min(max, Math.max(min, v));
@@ -52,6 +53,7 @@ const btnEnvToggle = document.getElementById('btn-env-toggle');
 const btnInspectToggle = document.getElementById('btn-inspect-toggle');
 const btnHeroInspect = document.getElementById('btn-hero-inspect');
 const btnLaunchInspect = document.getElementById('btn-launch-inspect');
+const btnClosingInspect = document.getElementById('btn-closing-inspect');
 const btnExitInspect = document.getElementById('btn-exit-inspect');
 const sliderExplode = document.getElementById('slider-explode');
 const sliderExplodeVal = document.getElementById('slider-explode-val');
@@ -61,6 +63,12 @@ const modeButtons = [...document.querySelectorAll('[data-mode]')];
 const thrustButtons = [...document.querySelectorAll('[data-thrust]')];
 const partToast = document.getElementById('part-toast');
 const partToastName = document.getElementById('part-toast-name');
+const partInfoPanel = document.getElementById('part-info-panel');
+const partInfoStatus = document.getElementById('part-info-status');
+const partInfoRole = document.getElementById('part-info-role');
+const partInfoMaterial = document.getElementById('part-info-material');
+const partInfoRationale = document.getElementById('part-info-rationale');
+const btnClosePartInfo = document.getElementById('btn-close-part-info');
 
 // ---------------- Lenis Smooth Scroll ----------------
 let lenis = null;
@@ -101,8 +109,8 @@ renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 1.16;
 
 const scene = new THREE.Scene();
-// Subtle neutral far fog blending floor edges into minimal dark charcoal
-scene.fog = new THREE.Fog(0x0a0a0c, 2.2, 5.4);
+// Deep ocean navy far fog blending floor edges seamlessly
+scene.fog = new THREE.Fog(0x060b12, 2.2, 5.4);
 
 const camera = new THREE.PerspectiveCamera(35, window.innerWidth / window.innerHeight, 0.01, 20);
 camera.position.set(0.72, 0.36, 0.78);
@@ -572,7 +580,7 @@ loader.load(
     const box = new THREE.Box3();
     const ctr = new THREE.Vector3();
     const guideMat = new THREE.LineBasicMaterial({
-      color: 0xd4353d,
+      color: 0x38bdf8,
       transparent: true,
       opacity: 0,
       depthWrite: false,
@@ -919,7 +927,7 @@ function applyMaterialMode(mode, coreFade = 0) {
       mat.transparent = true;
       mat.opacity = meta.isAcrylic ? 0.25 : 0.72;
       mat.depthWrite = false;
-      mat.color.setHex(meta.isAcrylic ? 0xe06c72 : meta.isOuter ? 0xc4232b : 0xff7a80);
+      mat.color.setHex(meta.isAcrylic ? 0x38bdf8 : meta.isOuter ? 0x7dd3fc : 0x2dd4bf);
     } else {
       mat.wireframe = false;
       mat.color.copy(meta.origColor);
@@ -963,22 +971,21 @@ function applyMaterialMode(mode, coreFade = 0) {
 }
 
 // ---------------- Scroll Choreography (Asymmetric Split Framing) ----------------
-// Targets are offset cleanly so the ROV sits in the open canvas opposite editorial copy.
 const CAM_KEYS = [
-  // 01 Hero: ROV framed cleanly upper-right, leaving open lower-left for title
-  { pos: new THREE.Vector3(0.68, 0.34, 0.80), target: new THREE.Vector3(-0.08, -0.055, -0.02) },
-  // 02 At a Glance: elevated architectural top-3/4, bottom clear for metric bar
+  // 01 Hero: ROV framed cleanly right-of-center leaving left open for headline
+  { pos: new THREE.Vector3(0.72, 0.34, 0.78), target: new THREE.Vector3(-0.11, -0.02, -0.02) },
+  // 03 At a Glance: elevated architectural top-3/4, bottom clear for glance strip
   { pos: new THREE.Vector3(0.06, 0.92, 0.44), target: new THREE.Vector3(0.0, -0.08, 0.0) },
-  // 03 Explode Start: wide framed view
-  { pos: new THREE.Vector3(0.86, 0.48, 0.96), target: new THREE.Vector3(-0.06, -0.02, 0.0) },
-  // 03 Explode End: sweeping rear-angle full disassembly
-  { pos: new THREE.Vector3(-0.68, 0.46, 0.94), target: new THREE.Vector3(-0.04, 0.0, 0.0) },
-  // 04 Propulsion & Frame: ROV corner occupies LEFT 60% while copy sits RIGHT
-  { pos: new THREE.Vector3(0.46, 0.18, 0.58), target: new THREE.Vector3(0.24, 0.0, 0.12) },
-  // 05 Pressure Core: Acrylic tube occupies RIGHT 60% while copy sits LEFT
+  // 04 Propulsion: crisp low 3/4 view highlighting thrusters while copy sits right
+  { pos: new THREE.Vector3(0.46, 0.22, 0.62), target: new THREE.Vector3(0.18, -0.01, 0.08) },
+  // 05 Mechanical Explode Start
+  { pos: new THREE.Vector3(0.86, 0.48, 0.96), target: new THREE.Vector3(-0.08, -0.02, 0.0) },
+  // 05 Mechanical Explode End
+  { pos: new THREE.Vector3(-0.68, 0.46, 0.94), target: new THREE.Vector3(-0.05, 0.0, 0.0) },
+  // 06 Pressure Hull: clear acrylic tube focus on right while copy sits left
   { pos: new THREE.Vector3(0.44, 0.18, 0.44), target: new THREE.Vector3(-0.09, -0.01, -0.02) },
-  // 06 Inspect Reassembly: centered showcase above bottom dock prompt
-  { pos: new THREE.Vector3(0.68, 0.34, 0.76), target: new THREE.Vector3(0.0, -0.075, 0.0) },
+  // 09 Interactive 3D Explorer prompt: centered showcase
+  { pos: new THREE.Vector3(0.68, 0.34, 0.76), target: new THREE.Vector3(0.0, -0.07, 0.0) },
 ];
 
 const desiredCamPos = CAM_KEYS[0].pos.clone();
@@ -998,6 +1005,10 @@ function sectionPresence(el) {
   const vh = window.innerHeight;
   return r.top < vh * 0.62 && r.bottom > vh * 0.38;
 }
+
+const solidSections = ['mission', 'electronics', 'evolution', 'specs', 'closing']
+  .map((id) => document.getElementById(id))
+  .filter(Boolean);
 
 function onScrollUpdate() {
   const y = window.scrollY;
@@ -1026,10 +1037,12 @@ function onScrollUpdate() {
     indexLinks.forEach((el, idx) => el.classList.toggle('is-active', idx === current));
   }
 
-  // Dim 3D stage behind solid Evolution & Specs sections
-  const evoEl = document.getElementById('evolution');
-  const evoRect = evoEl.getBoundingClientRect();
-  stageDimmed = !isInspecting && evoRect.top < window.innerHeight * 0.65;
+  // Dim 3D stage behind any solid editorial section
+  const vh = window.innerHeight;
+  stageDimmed = !isInspecting && solidSections.some((el) => {
+    const r = el.getBoundingClientRect();
+    return r.top < vh * 0.58 && r.bottom > vh * 0.42;
+  });
   stageEl.classList.toggle('is-dimmed', stageDimmed);
   hudBar.classList.toggle('is-hidden', stageDimmed || isInspecting);
   calloutsLayer.style.opacity = stageDimmed || isInspecting ? '0' : '1';
@@ -1037,9 +1050,9 @@ function onScrollUpdate() {
   // Reveal overlay text panels
   revealEls.forEach((el) => {
     const r = el.getBoundingClientRect();
-    if (r.top < window.innerHeight * 0.88 && r.bottom > window.innerHeight * 0.08) {
+    if (r.top < vh * 0.88 && r.bottom > vh * 0.08) {
       el.classList.add('is-in');
-    } else if (r.top > window.innerHeight * 1.05 || r.bottom < -window.innerHeight * 0.2) {
+    } else if (r.top > vh * 1.05 || r.bottom < -vh * 0.2) {
       el.classList.remove('is-in');
     }
   });
@@ -1047,17 +1060,15 @@ function onScrollUpdate() {
   if (isInspecting) return;
 
   // Compute scroll-driven camera & explode targets
-  const sHero = document.getElementById('hero');
   const sGlance = document.getElementById('glance');
-  const sExplode = document.getElementById('exploded');
   const sProp = document.getElementById('propulsion');
+  const sExplode = document.getElementById('exploded');
   const sCore = document.getElementById('core');
   const sInspect = document.getElementById('inspect');
 
-  const vh = window.innerHeight;
   const rGlance = sGlance.getBoundingClientRect();
-  const rExplode = sExplode.getBoundingClientRect();
   const rProp = sProp.getBoundingClientRect();
+  const rExplode = sExplode.getBoundingClientRect();
   const rCore = sCore.getBoundingClientRect();
   const rInspect = sInspect.getBoundingClientRect();
 
@@ -1067,43 +1078,36 @@ function onScrollUpdate() {
   let exp = 0;
   let coreFade = 0;
 
-  // Transition 01 -> 02 (Hero -> Glance)
+  // Transition -> 03 At a Glance
   if (rGlance.top < vh) {
     const t = smoothstep(vh, 0, rGlance.top);
     desiredCamPos.lerpVectors(CAM_KEYS[0].pos, CAM_KEYS[1].pos, t);
     desiredTarget.lerpVectors(CAM_KEYS[0].target, CAM_KEYS[1].target, t);
   }
 
-  // Transition 02 -> 03 Start
-  if (rExplode.top < vh) {
-    const tEnter = smoothstep(vh, 0, rExplode.top);
-    desiredCamPos.lerpVectors(CAM_KEYS[1].pos, CAM_KEYS[2].pos, tEnter);
-    desiredTarget.lerpVectors(CAM_KEYS[1].target, CAM_KEYS[2].target, tEnter);
-    exp = lerp(0, 0.14, tEnter);
-
-    // Scrub inside tall 03 Explode section
-    if (rExplode.top <= 0) {
-      const p = sectionProgress(sExplode);
-      // Bell-to-full explode curve so user lingers at full disassembly
-      exp = smoothstep(0.0, 0.58, p);
-      desiredCamPos.lerpVectors(CAM_KEYS[2].pos, CAM_KEYS[3].pos, p);
-      desiredTarget.lerpVectors(CAM_KEYS[2].target, CAM_KEYS[3].target, p);
-    }
-  }
-
-  // Transition 03 -> 04 Propulsion & Frame
+  // Transition -> 04 Propulsion
   if (rProp.top < vh) {
     const t = smoothstep(vh, 0, rProp.top);
-    desiredCamPos.lerpVectors(CAM_KEYS[3].pos, CAM_KEYS[4].pos, t);
-    desiredTarget.lerpVectors(CAM_KEYS[3].target, CAM_KEYS[4].target, t);
-    exp = lerp(exp, 0.22, t);
-    if (rProp.top <= 0) {
-      const p = sectionProgress(sProp);
-      exp = lerp(0.22, 0.04, p);
+    desiredCamPos.lerpVectors(CAM_KEYS[1].pos, CAM_KEYS[2].pos, t);
+    desiredTarget.lerpVectors(CAM_KEYS[1].target, CAM_KEYS[2].target, t);
+  }
+
+  // Transition -> 05 Mechanical Explode
+  if (rExplode.top < vh) {
+    const tEnter = smoothstep(vh, 0, rExplode.top);
+    desiredCamPos.lerpVectors(CAM_KEYS[2].pos, CAM_KEYS[3].pos, tEnter);
+    desiredTarget.lerpVectors(CAM_KEYS[2].target, CAM_KEYS[3].target, tEnter);
+    exp = lerp(0, 0.14, tEnter);
+
+    if (rExplode.top <= 0) {
+      const p = sectionProgress(sExplode);
+      exp = smoothstep(0.0, 0.58, p);
+      desiredCamPos.lerpVectors(CAM_KEYS[3].pos, CAM_KEYS[4].pos, p);
+      desiredTarget.lerpVectors(CAM_KEYS[3].target, CAM_KEYS[4].target, p);
     }
   }
 
-  // Transition 04 -> 05 Pressure Core
+  // Transition -> 06 Pressure Core
   if (rCore.top < vh) {
     const t = smoothstep(vh, 0, rCore.top);
     desiredCamPos.lerpVectors(CAM_KEYS[4].pos, CAM_KEYS[5].pos, t);
@@ -1112,7 +1116,7 @@ function onScrollUpdate() {
     coreFade = t * 0.88;
   }
 
-  // Transition 05 -> 06 Inspect Reassembly
+  // Transition -> 09 Interactive 3D Explorer
   if (rInspect.top < vh) {
     const t = smoothstep(vh, 0, rInspect.top);
     desiredCamPos.lerpVectors(CAM_KEYS[5].pos, CAM_KEYS[6].pos, t);
@@ -1141,9 +1145,9 @@ function updateCallouts() {
     return;
   }
 
-  const showExplodePins = activeChapterIdx === 2 && currentExplode > 0.28;
   const showPropPins = activeChapterIdx === 3;
-  const showCorePins = activeChapterIdx === 4;
+  const showExplodePins = activeChapterIdx === 4 && currentExplode > 0.28;
+  const showCorePins = activeChapterIdx === 5;
 
   const pinVisibility = {
     cover: showExplodePins || showPropPins,
@@ -1187,7 +1191,7 @@ function setInspectMode(enable) {
   hudBar.classList.toggle('is-hidden', enable || stageDimmed);
   btnInspectToggle.classList.toggle('btn--active', enable);
   btnInspectToggle.setAttribute('aria-pressed', String(enable));
-  btnInspectToggle.textContent = enable ? 'Exit Inspect' : 'Inspect 3D';
+  btnInspectToggle.textContent = enable ? 'Exit 3D' : 'Explore 3D';
   controls.enabled = enable;
 
   if (enable) {
@@ -1201,19 +1205,23 @@ function setInspectMode(enable) {
   } else {
     if (lenis) lenis.start();
     document.body.style.overflow = '';
-    partToast.classList.remove('is-open');
+    partInfoPanel?.classList.remove('is-open');
     clearSelection();
     onScrollUpdate();
   }
 }
 
-[btnInspectToggle, btnHeroInspect, btnLaunchInspect].forEach((b) => {
+[btnInspectToggle, btnHeroInspect, btnLaunchInspect, btnClosingInspect].forEach((b) => {
   b?.addEventListener('click', () => {
     if (b === btnInspectToggle) setInspectMode(!isInspecting);
     else setInspectMode(true);
   });
 });
 btnExitInspect.addEventListener('click', () => setInspectMode(false));
+btnClosePartInfo?.addEventListener('click', () => {
+  partInfoPanel?.classList.remove('is-open');
+  clearSelection();
+});
 
 sliderExplode.addEventListener('input', () => {
   const val = Number(sliderExplode.value);
@@ -1266,21 +1274,21 @@ function setSubseaMode(enable) {
     pMat.opacity = 0.48;
     radarFloor.material.opacity = 0.72;
   } else {
-    scene.fog.color.setHex(0x0a0a0c);
+    scene.fog.color.setHex(0x060b12);
     scene.fog.near = 2.2;
     scene.fog.far = 5.4;
-    hemiLight.color.setHex(0xd8dae0);
-    hemiLight.groundColor.setHex(0x16161a);
-    hemiLight.intensity = 0.54;
+    hemiLight.color.setHex(0xcde2f7);
+    hemiLight.groundColor.setHex(0x0d1826);
+    hemiLight.intensity = 0.56;
     keyLight.color.setHex(0xffffff);
     keyLight.intensity = 2.2;
-    fillLight.color.setHex(0xbcc0c8);
-    fillLight.intensity = 1.0;
-    rimLight.color.setHex(0xeef0f4);
-    rimLight.intensity = 1.65;
-    pMat.color.setHex(0xa6a8b0);
+    fillLight.color.setHex(0x9fc2e6);
+    fillLight.intensity = 1.05;
+    rimLight.color.setHex(0xbae6fd);
+    rimLight.intensity = 1.7;
+    pMat.color.setHex(0x93c5fd);
     pMat.size = 0.0045;
-    pMat.opacity = 0.14;
+    pMat.opacity = 0.16;
     radarFloor.material.opacity = 0.48;
   }
 }
@@ -1311,6 +1319,20 @@ canvas.addEventListener('pointerdown', (e) => {
   downPos = { x: e.clientX, y: e.clientY };
 });
 
+function lookupComponentInfo(label, rawName) {
+  const key = norm(`${rawName || ''} ${label || ''}`);
+  for (const [k, info] of Object.entries(COMPONENT_INFO)) {
+    if (key.includes(k)) return info;
+  }
+  return {
+    name: label || 'Assembly Component',
+    role: 'Structural or mechanical sub-component of the MACE ROV CAD assembly.',
+    material: 'See CAD Assembly tab in Specifications for verified material data.',
+    rationale: 'Positioned per the ROV_MAN_METAL_SHARP.step assembly layout.',
+    status: 'integrated',
+  };
+}
+
 canvas.addEventListener('pointerup', (e) => {
   if (!isInspecting || !rovRoot) return;
   if (Math.hypot(e.clientX - downPos.x, e.clientY - downPos.y) > 5) return; // dragged
@@ -1326,14 +1348,23 @@ canvas.addEventListener('pointerup', (e) => {
     const meta = meshMeta.get(mesh.uuid);
     if (mesh.material && mesh.material.emissive) {
       selectedOrigEmissive = mesh.material.emissive.getHex();
-      mesh.material.emissive.setHex(0xe0353d);
-      mesh.material.emissiveIntensity = 0.6;
+      mesh.material.emissive.setHex(0x38bdf8);
+      mesh.material.emissiveIntensity = 0.55;
       selectedMesh = mesh;
     }
-    partToastName.textContent = meta ? meta.label : cleanLabel(mesh.name);
-    partToast.classList.add('is-open');
-    clearTimeout(partToastTimer);
-    partToastTimer = setTimeout(() => partToast.classList.remove('is-open'), 3200);
+    const label = meta ? meta.label : cleanLabel(mesh.name);
+    const info = lookupComponentInfo(label, mesh.name);
+    const st = STATUS_META[info.status] || STATUS_META.integrated;
+    partToastName.textContent = info.name;
+    partToast.textContent = info.name;
+    if (partInfoStatus) {
+      partInfoStatus.textContent = st.label;
+      partInfoStatus.className = `status-badge ${st.cls}`;
+    }
+    if (partInfoRole) partInfoRole.textContent = info.role;
+    if (partInfoMaterial) partInfoMaterial.textContent = info.material;
+    if (partInfoRationale) partInfoRationale.textContent = info.rationale;
+    partInfoPanel?.classList.add('is-open');
   }
 });
 
@@ -1375,60 +1406,7 @@ window.addEventListener('keydown', (e) => {
 });
 
 // ---------------- Design Evolution Interactive Section ----------------
-const EVO_DATA = [
-  {
-    ver: 'VERSION 01 · INITIAL CONCEPT',
-    title: 'Concept layout',
-    img: 'assets/evolution/v1.webp',
-    shortLbl: 'V01 · Concept',
-    accentCyan: true,
-    desc: 'Establishes the baseline cylindrical pressure vessel, front camera dome, four curved white outrigger arms, and initial thruster layout around the exposed center tube.',
-    points: [
-      'Open cylindrical mid-section showing internal green battery volume',
-      'Four tapered curved arms holding perimeter thruster pods',
-      'Minimal rear seal and dome-mounted front electronics',
-    ],
-  },
-  {
-    ver: 'VERSION 02 · REFINED BODY',
-    title: 'Body refinement',
-    img: 'assets/evolution/v2.webp',
-    shortLbl: 'V02 · Refined',
-    accentCyan: false,
-    desc: 'Replaces the narrow outrigger arms with a cohesive crimson fairing body, integrating vertical thruster shrouds tightly into the main hull silhouette.',
-    points: [
-      'Wrap-around red hydrodynamic shell protecting both sides of the hull',
-      'Integrated circular shrouds for vertical heave thrusters',
-      'Rear body transitions smoothly around the outer corner mounts',
-    ],
-  },
-  {
-    ver: 'VERSION 03 · STRUCTURAL DETAIL',
-    title: 'Integrated detailing',
-    img: 'assets/evolution/v3.webp',
-    shortLbl: 'V03 · Detailed',
-    accentCyan: true,
-    desc: 'Adds mechanical fastener patterns, mounting ports, and dual-tone white/black body detailing across the hull fairings while refining the forward electronics bay.',
-    points: [
-      'Explicit upper-deck mounting and fastener hole array added',
-      'Thicker corner thruster rings with flat dual-color side caps',
-      'Refined forward bay packaging for onboard control electronics',
-    ],
-  },
-  {
-    ver: 'VERSION 04 · LATEST FRAME',
-    title: 'Frame redesign',
-    img: 'assets/evolution/v4.webp',
-    shortLbl: 'V04 · Latest',
-    accentCyan: false,
-    desc: 'Transitions from a solid outer shell into a lightweight, sharp-edged metal exoskeleton frame with angled corner thruster guards, modular C-channel cross bracing, and clamping rings around the transparent pressure vessel.',
-    points: [
-      'Skeletonized twin-plate arm geometry reduces closed fairing surface area',
-      'Dedicated SIDE_COVER_SHARP corner armor shields horizontal thrusters',
-      'Six HOLDER_MAIN rings & C-channel struts tie hull and frame rigidly together',
-    ],
-  },
-];
+// Loaded from ./content.js (EVO_DATA)
 
 const evoCards = [...document.querySelectorAll('[data-evo]')];
 const compareRange = document.getElementById('compare-range');
