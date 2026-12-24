@@ -1389,12 +1389,12 @@ main { position: relative; z-index: 10; }
 /* Editorial refinement and palette sampled from the supplied Subsea hero
    reference: deep teal, warm coral, and soft ivory. */
 :root {
-  --bg: #071517;
-  --bg-deep: #061113;
-  --bg-alt: #0b2022;
-  --surface: rgba(12, 35, 37, 0.82);
-  --surface-solid: #102729;
-  --surface-hover: rgba(22, 51, 53, 0.92);
+  --bg: #080e16;
+  --bg-deep: #050910;
+  --bg-alt: #0d1520;
+  --surface: rgba(15, 24, 36, 0.88);
+  --surface-solid: #101a27;
+  --surface-hover: rgba(24, 37, 53, 0.94);
   --line: rgba(185, 207, 203, 0.14);
   --line-strong: rgba(205, 222, 218, 0.3);
   --text: #eee9eb;
@@ -1416,7 +1416,7 @@ body { line-height: 1.7; }
 .lead, .section-note { max-width: 62ch; line-height: 1.72; }
 .section-inner { width: min(1240px, calc(100% - 2 * clamp(20px, 5vw, 80px))); }
 .surface-section { padding-block: clamp(76px, 10vw, 142px); }
-.surface-section--alt { background: linear-gradient(180deg, #0b2022, #071517); }
+.surface-section--alt { background: linear-gradient(180deg, #0d1520, #080e16); }
 .eyebrow { letter-spacing: 0.12em; }
 .info-card, .pipe-card, .arch-node { background-color: rgba(13, 22, 36, 0.88); }
 .info-card p, .pipe-card p, .evo-notes p { color: #b0becf; line-height: 1.68; }
