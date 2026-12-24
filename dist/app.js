@@ -666,7 +666,12 @@ loader.load(
           if (m.isMesh && m.geometry && m.geometry.index) u2Meshes.push(m);
         });
         u2Meshes.forEach((mesh) => {
-          const geo = mesh.geometry;
+          if (!mesh.geometry || !mesh.geometry.index) return;
+          // CRITICAL: GLTFLoader shares BufferGeometry across mirrored/reused U2_Mini nodes
+          // (mesh 26/29/30 and 32/33). Clone per instance before mutating index so NO thruster
+          // loses its propeller blades or wake cone!
+          const geo = mesh.geometry.clone();
+          mesh.geometry = geo;
           const pos = geo.attributes.position;
           const idx = geo.index;
           if (!pos || !idx) return;
