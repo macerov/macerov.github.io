@@ -98,13 +98,11 @@ if (!reduceMotion && typeof window.Lenis === 'function') {
 // ---------------- Three.js Setup ----------------
 const renderer = new THREE.WebGLRenderer({
   canvas,
-  antialias: false,
+  antialias: true,
   alpha: true,
   powerPreference: 'high-performance',
 });
-// The final CAD export is much denser than the previous web model. Render at
-// native-ish resolution to keep the scene responsive on laptops and phones.
-renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.15));
+renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
 renderer.setSize(window.innerWidth, window.innerHeight, false);
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -115,14 +113,14 @@ const scene = new THREE.Scene();
 scene.fog = new THREE.Fog(0x060b12, 2.2, 5.4);
 
 const camera = new THREE.PerspectiveCamera(35, window.innerWidth / window.innerHeight, 0.01, 20);
-camera.position.set(0.62, 0.38, 1.48);
+camera.position.set(0.72, 0.36, 0.78);
 
 const controls = new OrbitControls(camera, canvas);
 controls.enableDamping = true;
 controls.dampingFactor = 0.065;
 controls.minDistance = 0.22;
 controls.maxDistance = 2.6;
-controls.target.set(-0.08, 0, 0);
+controls.target.set(-0.08, -0.05, 0);
 controls.enabled = false;
 controls.autoRotate = true;
 controls.autoRotateSpeed = 0.85;
@@ -349,17 +347,160 @@ function cleanLabel(name) {
 }
 
 function tuneMaterial(mat) {
-  // Keep the colors and material values authored in the uploaded GLB.
-  return { mat: mat.clone(), isAcrylic: false };
+  const nm = (mat.name || '').toLowerCase();
+  const c = mat.color ? mat.color.clone() : new THREE.Color(0.62, 0.64, 0.66);
+
+  // Acrylic clear (mat_1) — crisp neutral optical glass (no red/pink tint)
+  if (nm === 'mat_1') {
+    const phys = new THREE.MeshPhysicalMaterial({
+      name: mat.name,
+      color: new THREE.Color(0xdce6f0),
+      metalness: 0.04,
+      roughness: 0.06,
+      clearcoat: 1.0,
+      clearcoatRoughness: 0.05,
+      envMapIntensity: 0.88,
+      transparent: true,
+      opacity: 0.17,
+      depthWrite: false,
+      side: THREE.DoubleSide,
+    });
+    return { mat: phys, isAcrylic: true };
+  }
+
+  // Frame, guards & clamp rings (mat_3) — clean anodized crimson (true dark red)
+  if (nm === 'mat_3') {
+    return {
+      mat: new THREE.MeshStandardMaterial({
+        name: mat.name,
+        color: new THREE.Color(0x941a20),
+        metalness: 0.42,
+        roughness: 0.3,
+        envMapIntensity: 0.95,
+      }),
+      isAcrylic: false,
+    };
+  }
+
+  // Internal 4500_orange pack (mat_7) — true satin industrial orange
+  if (nm === 'mat_7') {
+    return {
+      mat: new THREE.MeshStandardMaterial({
+        name: mat.name,
+        color: new THREE.Color(0xd85c14),
+        metalness: 0.1,
+        roughness: 0.4,
+        envMapIntensity: 0.65,
+      }),
+      isAcrylic: false,
+    };
+  }
+
+  // Hall Sensor accent (mat_11) — crisp technical yellow
+  if (nm === 'mat_11') {
+    return {
+      mat: new THREE.MeshStandardMaterial({
+        name: mat.name,
+        color: new THREE.Color(0xdcc228),
+        metalness: 0.2,
+        roughness: 0.35,
+        envMapIntensity: 0.7,
+      }),
+      isAcrylic: false,
+    };
+  }
+
+  // C-channel aluminum struts (mat_8) — clean brushed gunmetal silver (no warm tint)
+  if (nm === 'mat_8') {
+    return {
+      mat: new THREE.MeshStandardMaterial({
+        name: mat.name,
+        color: new THREE.Color(0x9096a0),
+        metalness: 0.78,
+        roughness: 0.28,
+        envMapIntensity: 0.95,
+      }),
+      isAcrylic: false,
+    };
+  }
+
+  // Thrusters & dark collars (mat_0, mat_4, mat_6, mat_9) — true neutral satin charcoal-black
+  if (nm === 'mat_0' || nm === 'mat_4' || nm === 'mat_6' || nm === 'mat_9') {
+    return {
+      mat: new THREE.MeshStandardMaterial({
+        name: mat.name,
+        color: new THREE.Color(nm === 'mat_4' ? 0x1d1f24 : 0x262930),
+        metalness: 0.54,
+        roughness: 0.34,
+        envMapIntensity: 0.98,
+      }),
+      isAcrylic: false,
+    };
+  }
+
+  // Fasteners, steel pods & neutral hardware — pure untinted brushed stainless steel
+  const lum = c.r * 0.299 + c.g * 0.587 + c.b * 0.114;
+  c.setRGB(lum, lum, lum).multiplyScalar(lum > 0.5 ? 0.85 : 0.95);
+  return {
+    mat: new THREE.MeshStandardMaterial({
+      name: mat.name,
+      color: c,
+      metalness: lum > 0.3 ? 0.82 : 0.5,
+      roughness: 0.27,
+      envMapIntensity: 0.95,
+    }),
+    isAcrylic: false,
+  };
 }
 
 function getExplodeOffsetWorld(name, worldCtr) {
-  // Use the actual component center from the GLB rather than old per-part
-  // offsets. The result is small enough to keep the assembled product legible.
-  const direction = worldCtr.clone();
-  if (direction.lengthSq() < 1e-6) direction.set(0, 1, 0);
-  direction.normalize();
-  return { vec: direction.multiplyScalar(0.045), delay: 0.06 };
+  const n = norm(name);
+  const sx = worldCtr.x >= 0 ? 1 : -1;
+  const sy = worldCtr.y >= 0 ? 1 : -1;
+  const sz = worldCtr.z >= 0 ? 1 : -1;
+
+  // Inner EL_HOUSING parts
+  if (n.includes('endcap3mm')) return { vec: new THREE.Vector3(0.20, 0, 0), delay: 0.08 };
+  if (n.includes('endcap241126')) return { vec: new THREE.Vector3(-0.20, 0, 0), delay: 0.08 };
+  if (n.includes('4500orange')) return { vec: new THREE.Vector3(-0.02, -0.095, 0), delay: 0.28 };
+  if (n.includes('hallsensor')) return { vec: new THREE.Vector3(-0.03, 0.115, 0), delay: 0.30 };
+  if (n.includes('component13')) return { vec: new THREE.Vector3(0, 0.055, 0), delay: 0.24 };
+  if (n.startsWith('plate')) return { vec: new THREE.Vector3(0.035, -0.035, 0), delay: 0.20 };
+
+  // Outer armor & frame
+  if (n.includes('sidecoversharp')) {
+    return { vec: new THREE.Vector3(sx * 0.175, 0.0, sz * 0.175), delay: 0.0 };
+  }
+  if (n.startsWith('u2mini')) {
+    if (Math.abs(worldCtr.x) > 0.12) {
+      // Corner horizontal thrusters
+      return { vec: new THREE.Vector3(sx * 0.125, 0.015 * sy, sz * 0.125), delay: 0.05 };
+    }
+    // Inner vertical heave thrusters
+    return { vec: new THREE.Vector3(sx * 0.045, -0.095, sz * 0.115), delay: 0.12 };
+  }
+  if (n.startsWith('arm')) {
+    return { vec: new THREE.Vector3(0, sy * 0.145, sz * 0.065), delay: 0.04 };
+  }
+  if (n.startsWith('holdermain')) {
+    return { vec: new THREE.Vector3(worldCtr.x * 0.22, sy * 0.13, 0), delay: 0.14 };
+  }
+  if (n.startsWith('component18')) {
+    return { vec: new THREE.Vector3(worldCtr.x * 0.32, 0.04, 0), delay: 0.22 };
+  }
+  if (n.startsWith('cchannel')) {
+    return { vec: new THREE.Vector3(sx * 0.05, 0.035, sz * 0.095), delay: 0.16 };
+  }
+  if (n.includes('component72')) {
+    return { vec: new THREE.Vector3(-0.02, 0.185, 0), delay: 0.10 };
+  }
+  if (n.includes('01168')) {
+    return { vec: new THREE.Vector3(-0.02, 0.145, 0), delay: 0.14 };
+  }
+  if (n.includes('screw') || n.startsWith('nut')) {
+    return { vec: new THREE.Vector3(sx * 0.08, sy * 0.175, sz * 0.08), delay: 0.02 };
+  }
+  return null;
 }
 
 const loader = new GLTFLoader();
@@ -367,10 +508,6 @@ loader.load(
   'assets/models/rov.glb',
   (gltf) => {
     rovRoot = gltf.scene;
-    // STEP export uses Y as the long hull axis; the viewer expects Y-up with
-    // the vehicle's long axis along Z. Rotate and slightly reduce for framing.
-    rovRoot.rotation.x = Math.PI / 2;
-    rovRoot.scale.setScalar(0.72);
     rovPivot.add(rovRoot);
 
     // Upgrade materials once per shared material name
@@ -378,7 +515,7 @@ loader.load(
     const outerKeywords = ['sidecover', 'arm', 'holdermain', 'cchannel', 'component18', 'component72'];
 
     rovRoot.traverse((obj) => {
-      if (!obj.isMesh || obj.userData.viewerAdded) return;
+      if (!obj.isMesh) return;
       const orig = obj.material;
       const key = orig.name || orig.uuid;
       let tuned = matCache.get(key);
@@ -391,26 +528,6 @@ loader.load(
       while (p && p !== rovRoot) {
         ancestorNames.push(p.name || '');
         p = p.parent;
-      }
-      // In the final STEP export the acrylic shell is unnamed and carries
-      // mat_5 under EL_HOUSING. Keep lamp lenses elsewhere fully opaque.
-      const acrylicShell = key.toLowerCase() === 'mat_5' && ancestorNames.some((nm) => norm(nm).includes('elhousing'));
-      if (acrylicShell) {
-        tuned = {
-          mat: new THREE.MeshPhysicalMaterial({
-            name: 'Acrylic Hull',
-            color: orig.color ? orig.color.clone().lerp(new THREE.Color(0xdce6f0), 0.35) : new THREE.Color(0xdce6f0),
-            metalness: 0.02,
-            roughness: 0.08,
-            clearcoat: 1,
-            clearcoatRoughness: 0.05,
-            transparent: true,
-            opacity: 0.62,
-            depthWrite: false,
-            side: THREE.DoubleSide,
-          }),
-          isAcrylic: true,
-        };
       }
       const isOuter = ancestorNames.some((nm) => {
         const k = norm(nm);
@@ -492,6 +609,222 @@ loader.load(
 
       const spec = getExplodeOffsetWorld(nm, ctr);
       if (!spec) return;
+
+      // Ensure all 4 corner C-clamps are full-length and symmetric!
+      // In rov.glb, (+X, +Z) and (-X, +Z) have full 80mm C_CHANNEL brackets, (+X, -Z) has a short 56mm piece,
+      // and (-X, -Z) is missing completely. Mirror both full +Z corner C-channels across Z=0 onto -Z.
+      if (nk.startsWith('cchannel') && ctr.x > 0.12 && ctr.z < -0.12) {
+        node.visible = false;
+        return;
+      }
+      if (nk.startsWith('cchannel') && Math.abs(ctr.x) > 0.12 && ctr.z > 0.10) {
+        const isPosX = ctr.x > 0;
+        const mirrorWrap = new THREE.Group();
+        mirrorWrap.name = isPosX ? 'C_CHANNEL_corner_posX_negZ' : 'C_CHANNEL_corner_negX_negZ';
+        mirrorWrap.scale.set(1, 1, -1);
+        const clonedClamp = node.clone(true);
+        clonedClamp.traverse((m) => {
+          if (!m.isMesh) return;
+          m.material = m.material.clone();
+          m.material.side = THREE.DoubleSide;
+          meshMeta.set(m.uuid, {
+            mesh: m,
+            origColor: m.material.color.clone(),
+            origOpacity: m.material.opacity,
+            origTransparent: m.material.transparent,
+            origDepthWrite: m.material.depthWrite,
+            isAcrylic: false,
+            isOuter: true,
+            label: isPosX ? 'C CHANNEL (+X, -Z)' : 'C CHANNEL (-X, -Z)',
+          });
+          pickableMeshes.push(m);
+        });
+        mirrorWrap.add(clonedClamp);
+        node.parent.add(mirrorWrap);
+        mirrorWrap.updateMatrixWorld(true);
+
+        // Register mirrored C-clamp in explodeEntries with symmetric (±X, +Y, -Z) offset
+        const mSpec = getExplodeOffsetWorld(nm, new THREE.Vector3(ctr.x, ctr.y, -ctr.z));
+        if (mSpec) {
+          const origW = new THREE.Vector3();
+          clonedClamp.getWorldPosition(origW);
+          const tgtW = origW.clone().add(mSpec.vec);
+          const origL = clonedClamp.position.clone();
+          const tgtL = mirrorWrap.worldToLocal(tgtW);
+          explodeEntries.push({
+            node: clonedClamp,
+            origLocal: origL,
+            localDelta: tgtL.sub(origL),
+            delay: mSpec.delay,
+          });
+        }
+      }
+
+      // Split the ACTUAL CAD 3-blade propeller out of each U2_Mini mesh so the real blades spin!
+      if (nk.startsWith('u2mini')) {
+        const isDuplicateCorner = nk.includes('mirror2mirror');
+        if (isDuplicateCorner) {
+          // Hide accidental overlapping duplicate corner thruster at (-180, 0, 190)mm
+          // so the symmetric (-173, 0, 194)mm pod renders cleanly with no intersecting blades.
+          node.visible = false;
+          return;
+        }
+        const u2Meshes = [];
+        node.traverse((m) => {
+          if (m.isMesh && m.geometry && m.geometry.index) u2Meshes.push(m);
+        });
+        u2Meshes.forEach((mesh) => {
+          if (!mesh.geometry || !mesh.geometry.index) return;
+          // CRITICAL: GLTFLoader shares BufferGeometry across mirrored/reused U2_Mini nodes
+          // (mesh 26/29/30 and 32/33). Clone per instance before mutating index so NO thruster
+          // loses its propeller blades or wake cone!
+          const geo = mesh.geometry.clone();
+          mesh.geometry = geo;
+          const pos = geo.attributes.position;
+          const idx = geo.index;
+          if (!pos || !idx) return;
+
+          // Verified exact local axis & blade band for every U2_Mini thruster in rov.glb
+          const cx = 0.17719;
+          const cy = -0.00083;
+          let zMin = Infinity;
+          let zMax = -Infinity;
+          for (let i = 0; i < pos.count; i++) {
+            const zv = pos.getZ(i);
+            if (zv < zMin) zMin = zv;
+            if (zv > zMax) zMax = zv;
+          }
+          const isNegSide = (zMin + zMax) * 0.5 < 0;
+          const bandMin = isNegSide ? -0.0285 : 0.0095;
+          const bandMax = isNegSide ? -0.0095 : 0.0285;
+          const cz = isNegSide ? -0.0183 : 0.0183;
+          const rMaxLimit = 0.0308;
+
+          const statorIdx = [];
+          const propIdx = [];
+          for (let i = 0; i < idx.count; i += 3) {
+            const a = idx.getX(i);
+            const b = idx.getX(i + 1);
+            const c = idx.getX(i + 2);
+            const za = pos.getZ(a), zb = pos.getZ(b), zc = pos.getZ(c);
+            const tZMin = Math.min(za, zb, zc);
+            const tZMax = Math.max(za, zb, zc);
+            if (tZMin >= bandMin && tZMax <= bandMax) {
+              const ra = Math.hypot(pos.getX(a) - cx, pos.getY(a) - cy);
+              const rb = Math.hypot(pos.getX(b) - cx, pos.getY(b) - cy);
+              const rc = Math.hypot(pos.getX(c) - cx, pos.getY(c) - cy);
+              if (Math.max(ra, rb, rc) <= rMaxLimit) {
+                propIdx.push(a, b, c);
+                continue;
+              }
+            }
+            statorIdx.push(a, b, c);
+          }
+
+          if (propIdx.length < 300) return;
+
+          // Keep only stationary shroud, mounting flange, stators & nose cones on original mesh
+          geo.setIndex(statorIdx);
+          geo.computeBoundingSphere();
+
+          // Create dedicated propeller geometry centered at (0, 0, 0) on the exact shaft axis
+          const propGeo = geo.clone();
+          propGeo.setIndex(propIdx);
+          propGeo.translate(-cx, -cy, -cz);
+          propGeo.computeBoundingSphere();
+
+          // Pivot lives INSIDE mesh at exact shaft center (cx, cy, cz) so it inherits
+          // mesh's exact GLTF [mat] rotation/translation (zero offset or misalignment!)
+          const propPivot = new THREE.Group();
+          propPivot.name = `${mesh.name}_propeller`;
+          propPivot.position.set(cx, cy, cz);
+          mesh.add(propPivot);
+
+          // Satin brushed titanium finish so all 3 spinning blades remain clearly legible inside the shroud
+          const propMat = mesh.material.clone();
+          propMat.color.setHex(0x8e9aab);
+          propMat.metalness = 0.65;
+          propMat.roughness = 0.28;
+          propMat.envMapIntensity = 1.3;
+          propMat.emissive.setHex(0x101820);
+          propMat.emissiveIntensity = 0.42;
+          propMat.side = THREE.DoubleSide;
+
+          const propMesh = new THREE.Mesh(propGeo, propMat);
+          propMesh.name = `${mesh.name}_blades`;
+          propPivot.add(propMesh);
+
+          meshMeta.set(propMesh.uuid, {
+            mesh: propMesh,
+            origColor: propMat.color.clone(),
+            origOpacity: propMat.opacity,
+            origTransparent: propMat.transparent,
+            origDepthWrite: propMat.depthWrite,
+            isAcrylic: false,
+            isOuter: false,
+            label: 'U2_Mini 3-Blade Propeller',
+          });
+          pickableMeshes.push(propMesh);
+
+          // Determine exact world orientation of this thruster's shaft axis
+          mesh.updateWorldMatrix(true, false);
+          const worldAxis = new THREE.Vector3(0, 0, 1).transformDirection(mesh.matrixWorld);
+          const isVertical = Math.abs(worldAxis.y) > 0.7;
+
+          // Subtle motion-blur disc on the blade plane (visible only while spinning fast)
+          const blurTex = getBlurDiscTexture();
+          const blurMat = new THREE.MeshBasicMaterial({
+            map: blurTex,
+            color: 0x9de6f5,
+            transparent: true,
+            opacity: 0.0,
+            side: THREE.DoubleSide,
+            depthWrite: false,
+            blending: THREE.AdditiveBlending,
+          });
+          const blurDisc = new THREE.Mesh(new THREE.CircleGeometry(0.030, 32), blurMat);
+          blurDisc.visible = false;
+          propPivot.add(blurDisc);
+
+          // Soft gradient slipstream wake cone aligned dead-center on local Z shaft axis
+          let wakeGroup = null;
+          let wakeMat = null;
+          if (!isDuplicateCorner) {
+            const wakeLen = 0.095;
+            const wakeGeo = new THREE.CylinderGeometry(0.038, 0.025, wakeLen, 24, 1, true);
+            // Align cylinder height (Y) onto local Z axis: narrow end at duct exit, flaring outward
+            wakeGeo.rotateX(Math.PI / 2);
+            wakeGeo.translate(0, 0, wakeLen * 0.5 + 0.022);
+            wakeMat = new THREE.MeshBasicMaterial({
+              map: getWakeTexture(),
+              color: 0x5bd8f0,
+              transparent: true,
+              opacity: 0.0,
+              side: THREE.DoubleSide,
+              depthWrite: false,
+              blending: THREE.AdditiveBlending,
+            });
+            wakeGroup = new THREE.Group();
+            // Attached directly to mesh at (cx, cy, cz) so it fires straight out the exact duct axis
+            wakeGroup.position.set(cx, cy, cz);
+            const wakeMesh = new THREE.Mesh(wakeGeo, wakeMat);
+            wakeGroup.add(wakeMesh);
+            wakeGroup.visible = false;
+            mesh.add(wakeGroup);
+          }
+
+          thrusterRigs.push({
+            propPivot,
+            blurDisc,
+            blurMat,
+            wakeGroup,
+            wakeMat,
+            isVertical,
+            isNegSide,
+            omega: 0,
+          });
+        });
+      }
 
       // Convert world offset vector into node.parent's local space so mirror/rotated parents stay exact
       const origWorld = new THREE.Vector3();
@@ -639,14 +972,20 @@ function applyMaterialMode(mode, coreFade = 0) {
 
 // ---------------- Scroll Choreography (Asymmetric Split Framing) ----------------
 const CAM_KEYS = [
-  // Keep a stable 3/4 product view at a distance that shows the complete frame.
-  { pos: new THREE.Vector3(0.62, 0.38, 1.48), target: new THREE.Vector3(-0.08, 0, 0) },
-  { pos: new THREE.Vector3(0.25, 1.28, 0.62), target: new THREE.Vector3(0, 0, 0) },
-  { pos: new THREE.Vector3(0.88, 0.3, 1.32), target: new THREE.Vector3(0, 0, 0) },
-  { pos: new THREE.Vector3(0.72, 0.48, 1.42), target: new THREE.Vector3(0, 0, 0) },
-  { pos: new THREE.Vector3(-0.72, 0.48, 1.42), target: new THREE.Vector3(0, 0, 0) },
-  { pos: new THREE.Vector3(0.45, 0.3, 1.48), target: new THREE.Vector3(0, 0, 0) },
-  { pos: new THREE.Vector3(0.62, 0.38, 1.48), target: new THREE.Vector3(0, 0, 0) },
+  // 01 Hero: ROV framed cleanly right-of-center leaving left open for headline
+  { pos: new THREE.Vector3(0.72, 0.34, 0.78), target: new THREE.Vector3(-0.11, -0.02, -0.02) },
+  // 03 At a Glance: elevated architectural top-3/4, bottom clear for glance strip
+  { pos: new THREE.Vector3(0.06, 0.92, 0.44), target: new THREE.Vector3(0.0, -0.08, 0.0) },
+  // 04 Propulsion: crisp low 3/4 view highlighting thrusters while copy sits right
+  { pos: new THREE.Vector3(0.46, 0.22, 0.62), target: new THREE.Vector3(0.18, -0.01, 0.08) },
+  // 05 Mechanical Explode Start
+  { pos: new THREE.Vector3(0.86, 0.48, 0.96), target: new THREE.Vector3(-0.08, -0.02, 0.0) },
+  // 05 Mechanical Explode End
+  { pos: new THREE.Vector3(-0.68, 0.46, 0.94), target: new THREE.Vector3(-0.05, 0.0, 0.0) },
+  // 06 Pressure Hull: clear acrylic tube focus on right while copy sits left
+  { pos: new THREE.Vector3(0.44, 0.18, 0.44), target: new THREE.Vector3(-0.09, -0.01, -0.02) },
+  // 09 Interactive 3D Explorer prompt: centered showcase
+  { pos: new THREE.Vector3(0.68, 0.34, 0.76), target: new THREE.Vector3(0.0, -0.07, 0.0) },
 ];
 
 const desiredCamPos = CAM_KEYS[0].pos.clone();
@@ -758,11 +1097,11 @@ function onScrollUpdate() {
     const tEnter = smoothstep(vh, 0, rExplode.top);
     desiredCamPos.lerpVectors(CAM_KEYS[2].pos, CAM_KEYS[3].pos, tEnter);
     desiredTarget.lerpVectors(CAM_KEYS[2].target, CAM_KEYS[3].target, tEnter);
-    exp = 0;
+    exp = lerp(0, 0.14, tEnter);
 
     if (rExplode.top <= 0) {
       const p = sectionProgress(sExplode);
-      exp = 0;
+      exp = smoothstep(0.0, 0.58, p);
       desiredCamPos.lerpVectors(CAM_KEYS[3].pos, CAM_KEYS[4].pos, p);
       desiredTarget.lerpVectors(CAM_KEYS[3].target, CAM_KEYS[4].target, p);
     }
@@ -774,7 +1113,7 @@ function onScrollUpdate() {
     desiredCamPos.lerpVectors(CAM_KEYS[4].pos, CAM_KEYS[5].pos, t);
     desiredTarget.lerpVectors(CAM_KEYS[4].target, CAM_KEYS[5].target, t);
     exp = lerp(exp, 0.0, t);
-    coreFade = 0;
+    coreFade = t * 0.88;
   }
 
   // Transition -> 09 Interactive 3D Explorer
@@ -783,7 +1122,7 @@ function onScrollUpdate() {
     desiredCamPos.lerpVectors(CAM_KEYS[5].pos, CAM_KEYS[6].pos, t);
     desiredTarget.lerpVectors(CAM_KEYS[5].target, CAM_KEYS[6].target, t);
     exp = 0;
-    coreFade = 0;
+    coreFade = lerp(0.88, 0.0, t);
   }
 
   targetExplode = exp;
@@ -904,8 +1243,8 @@ btnAutoRotate.addEventListener('click', () => {
 });
 
 btnResetCam.addEventListener('click', () => {
-  camera.position.set(0.62, 0.38, 1.48);
-  controls.target.set(-0.08, 0, 0);
+  camera.position.set(0.68, 0.34, 0.76);
+  controls.target.set(0, -0.01, 0);
   controls.update();
 });
 
@@ -1127,13 +1466,10 @@ tabButtons.forEach((btn) => {
 
 // ---------------- Animation Loop ----------------
 let lastTime = performance.now();
-let lastRenderAt = 0;
 let prevCoreFade = -1;
 
 function tick(now) {
   requestAnimationFrame(tick);
-  if (now - lastRenderAt < 33) return;
-  lastRenderAt = now;
   const dt = Math.min(0.05, (now - lastTime) * 0.001);
   lastTime = now;
 
@@ -1141,7 +1477,7 @@ function tick(now) {
 
   // Subtle buoyancy float
   const tSec = now * 0.001;
-  if (rovRoot && isInspecting && !reduceMotion) {
+  if (rovRoot && !reduceMotion) {
     const floatAmp = isInspecting ? 0.0025 : 0.005;
     rovPivot.position.y = Math.sin(tSec * 1.15) * floatAmp;
     rovPivot.rotation.z = Math.sin(tSec * 0.72) * 0.01;
@@ -1170,17 +1506,15 @@ function tick(now) {
 
       const targetOmega = power * 28.0 * dir;
       r.omega = lerp(r.omega, targetOmega, 1 - Math.pow(0.08, dt));
-      if (r.propPivot && Math.abs(r.omega) > 0.02) {
+      if (Math.abs(r.omega) > 0.02) {
         r.propPivot.rotation.z += r.omega * dt;
       }
 
       const normSpd = Math.min(1, Math.abs(r.omega) / 26.0);
       // Motion-blur disc fades in subtly only as RPM ramps up
       const blurOp = normSpd > 0.14 ? normSpd * 0.28 : 0;
-      if (r.blurMat && r.blurDisc) {
-        r.blurMat.opacity = blurOp;
-        r.blurDisc.visible = blurOp > 0.01;
-      }
+      r.blurMat.opacity = blurOp;
+      r.blurDisc.visible = blurOp > 0.01;
 
       if (r.wakeGroup && r.wakeMat) {
         const wakeOp = normSpd > 0.1 ? normSpd * (isSubsea ? 0.36 : 0.22) : 0;
