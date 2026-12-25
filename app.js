@@ -351,7 +351,6 @@ fetch('assets/models/rov.glb.gz')
     // The STEP export is Z-up; Three.js renders with Y-up. Rotate the full
     // assembly so the vehicle length stays horizontal and its +Z side points up.
     rovRoot.rotation.x = -Math.PI / 2;
-    rovPivot.rotation.y = Math.PI;
     rovPivot.add(rovRoot);
 
     // Preserve the uploaded CAD colors and component groups. Apply clear acrylic
