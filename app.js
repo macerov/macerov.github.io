@@ -607,8 +607,8 @@ const CAM_KEYS = [
   { pos: new THREE.Vector3(0.96, 0.70, -0.54), target: new THREE.Vector3(0.13, -0.10, 0.26) },
   // 03 At a Glance: lift and scale back the top view above the specification strip.
   { pos: new THREE.Vector3(0.246, 0.96, -0.454), target: new THREE.Vector3(0.18, -0.14, 0.03) },
-  // 04 Propulsion: keep the ROV left of the copy while showing the thrusters.
-  { pos: new THREE.Vector3(0.17, 0.58, -1.08), target: new THREE.Vector3(-0.24, -0.07, -0.29) },
+  // 04 Propulsion: front 3/4 from the light end, with the ROV left of the copy.
+  { pos: new THREE.Vector3(0.80, 0.41, -0.72), target: new THREE.Vector3(-0.20, -0.07, -0.24) },
   // 05 Mechanical Explode Start: place the assembly right of the feature copy.
   { pos: new THREE.Vector3(1.06, 0.48, -0.76), target: new THREE.Vector3(0.12, -0.10, 0.20) },
   // 05 Mechanical Explode End: maintain the clear right-side composition on orbit.
