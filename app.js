@@ -335,10 +335,12 @@ function tuneMaterial(mat, isAcrylic = false) {
   return { mat: glass, isAcrylic: true };
 }
 
-function getExplodeOffsetWorld(name, worldCtr, coreCtr, fallbackIndex) {
-  // Move each CAD group along its own 3D ray from the fixed acrylic hull.
-  // Keeping the depth component is what makes the assembly open in every direction.
-  const radial = worldCtr.clone().sub(coreCtr);
+function getExplodeOffsetWorld(name, partCtrLocal, coreCtrLocal, modelRotation, fallbackIndex) {
+  // Move each CAD group away from the fixed acrylic hull in the model's 3D axes.
+  // The website maps source -Z upward, so invert only the Z component to send
+  // parts on that side downward on screen in the exploded view.
+  const radial = partCtrLocal.clone().sub(coreCtrLocal);
+  radial.z *= -1;
   const direction = radial.clone();
   if (direction.lengthSq() < 1e-6) {
     // Only nearly central parts need a stable 3D fallback direction.
@@ -346,8 +348,9 @@ function getExplodeOffsetWorld(name, worldCtr, coreCtr, fallbackIndex) {
     const y = ((fallbackIndex * 0.61803398875) % 1) * 1.2 - 0.6;
     const ring = Math.sqrt(1 - y * y);
     direction.set(Math.cos(angle) * ring, y, Math.sin(angle) * ring);
+    direction.z *= -1;
   }
-  direction.normalize();
+  direction.applyQuaternion(modelRotation).normalize();
   const n = norm(name);
 
   if (n.startsWith('tube')) {
@@ -469,6 +472,8 @@ fetch('assets/models/rov.glb.gz')
     const coreBounds = coreNode ? new THREE.Box3().setFromObject(coreNode) : new THREE.Box3();
     const coreCenter = coreBounds.isEmpty() ? assemblyCenter : coreBounds.getCenter(new THREE.Vector3());
     modelCoreCenter.copy(coreCenter);
+    const coreCenterLocal = rovRoot.worldToLocal(coreCenter.clone());
+    const modelRotation = rovRoot.getWorldQuaternion(new THREE.Quaternion());
 
     // Keep the acrylic pressure housing fixed and frame the explosion around it.
     if (coreNode) {
@@ -502,7 +507,8 @@ fetch('assets/models/rov.glb.gz')
       // The acrylic pressure hull is the fixed datum for every other component.
       if (node === coreNode) return;
 
-      const spec = getExplodeOffsetWorld(nm, ctr, coreCenter, nodeIndex);
+      const partCenterLocal = rovRoot.worldToLocal(ctr.clone());
+      const spec = getExplodeOffsetWorld(nm, partCenterLocal, coreCenterLocal, modelRotation, nodeIndex);
       const origWorld = new THREE.Vector3();
       node.getWorldPosition(origWorld);
       const targetWorld = origWorld.clone().add(spec.vec);
