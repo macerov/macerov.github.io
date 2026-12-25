@@ -335,12 +335,12 @@ function tuneMaterial(mat, isAcrylic = false) {
   return { mat: glass, isAcrylic: true };
 }
 
-function getExplodeOffsetWorld(name, worldCtr, coreCtr, screenRight, screenUp, fallbackIndex) {
+function getExplodeOffsetWorld(name, worldCtr, coreCtr, modelRight, modelUp, fallbackIndex) {
   const radial = worldCtr.clone().sub(coreCtr);
   const n = norm(name);
   const movesSideways = n.includes('sidecoversharp') || n.startsWith('u2mini') || n.startsWith('cchannel');
-  const sideProjection = radial.dot(screenRight);
-  const verticalProjection = radial.dot(screenUp);
+  const sideProjection = radial.dot(modelRight);
+  const verticalProjection = radial.dot(modelUp);
   const sidewaysSign = Math.abs(sideProjection) > 0.015
     ? Math.sign(sideProjection)
     : (fallbackIndex % 2 === 0 ? -1 : 1);
@@ -348,8 +348,8 @@ function getExplodeOffsetWorld(name, worldCtr, coreCtr, screenRight, screenUp, f
     ? Math.sign(verticalProjection)
     : (fallbackIndex % 2 === 0 ? 1 : -1);
   const direction = movesSideways
-    ? screenRight.clone().multiplyScalar(sidewaysSign)
-    : screenUp.clone().multiplyScalar(verticalSign);
+    ? modelRight.clone().multiplyScalar(sidewaysSign)
+    : modelUp.clone().multiplyScalar(verticalSign);
 
   if (n.startsWith('tube')) {
     return { vec: direction.clone().multiplyScalar(0.23), delay: 0.05 };
@@ -490,9 +490,10 @@ fetch('assets/models/rov.glb.gz')
         CAM_KEYS[keyIndex].pos.copy(mechanicalTarget).add(mechanicalViews[i]);
       });
     }
-    const viewDirection = CAM_KEYS[3].target.clone().sub(CAM_KEYS[3].pos).normalize();
-    const screenRight = new THREE.Vector3().crossVectors(viewDirection, new THREE.Vector3(0, 1, 0)).normalize();
-    const screenUp = new THREE.Vector3().crossVectors(screenRight, viewDirection).normalize();
+    const modelRotation = rovRoot.getWorldQuaternion(new THREE.Quaternion());
+    // Source +Y is the ROV's lateral axis; source -Z is up after presentation rotation.
+    const modelRight = new THREE.Vector3(0, 1, 0).applyQuaternion(modelRotation).normalize();
+    const modelUp = new THREE.Vector3(0, 0, -1).applyQuaternion(modelRotation).normalize();
     const box = new THREE.Box3();
     const ctr = new THREE.Vector3();
 
@@ -513,7 +514,7 @@ fetch('assets/models/rov.glb.gz')
       // The acrylic pressure hull is the fixed datum for every other component.
       if (node === coreNode) return;
 
-      const spec = getExplodeOffsetWorld(nm, ctr, coreCenter, screenRight, screenUp, nodeIndex);
+      const spec = getExplodeOffsetWorld(nm, ctr, coreCenter, modelRight, modelUp, nodeIndex);
       const origWorld = new THREE.Vector3();
       node.getWorldPosition(origWorld);
       const targetWorld = origWorld.clone().add(spec.vec);
