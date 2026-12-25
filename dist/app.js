@@ -352,33 +352,33 @@ function getExplodeOffsetWorld(name, worldCtr, coreCtr, screenRight, screenUp, f
     : screenUp.clone().multiplyScalar(verticalSign);
 
   if (n.startsWith('tube')) {
-    return { vec: direction.clone().multiplyScalar(0.30), delay: 0.05 };
+    return { vec: direction.clone().multiplyScalar(0.23), delay: 0.05 };
   }
   if (n.includes('sidecoversharp')) {
-    return { vec: direction.clone().multiplyScalar(0.30), delay: 0.08 };
+    return { vec: direction.clone().multiplyScalar(0.26), delay: 0.08 };
   }
   if (n.includes('lumenasm')) {
-    return { vec: direction.clone().multiplyScalar(0.22), delay: 0.18 };
+    return { vec: direction.clone().multiplyScalar(0.18), delay: 0.18 };
   }
   if (n.startsWith('u2mini')) {
-    return { vec: direction.clone().multiplyScalar(0.23), delay: 0.12 };
+    return { vec: direction.clone().multiplyScalar(0.21), delay: 0.12 };
   }
   if (n.includes('elhousing')) {
     return { vec: direction.clone().multiplyScalar(0.20), delay: 0.24 };
   }
   if (n.startsWith('arm')) {
-    return { vec: direction.clone().multiplyScalar(0.22), delay: 0.13 };
+    return { vec: direction.clone().multiplyScalar(0.18), delay: 0.13 };
   }
   if (n.startsWith('cchannel')) {
-    return { vec: direction.clone().multiplyScalar(0.20), delay: 0.16 };
+    return { vec: direction.clone().multiplyScalar(0.18), delay: 0.16 };
   }
   if (n.startsWith('clamp')) {
-    return { vec: direction.clone().multiplyScalar(0.18), delay: 0.10 };
+    return { vec: direction.clone().multiplyScalar(0.16), delay: 0.10 };
   }
   if (n.startsWith('holdermain')) {
-    return { vec: direction.clone().multiplyScalar(0.20), delay: 0.14 };
+    return { vec: direction.clone().multiplyScalar(0.18), delay: 0.14 };
   }
-  return { vec: direction.multiplyScalar(0.18), delay: 0.10 };
+  return { vec: direction.multiplyScalar(0.16), delay: 0.10 };
 }
 
 const loader = new GLTFLoader();
