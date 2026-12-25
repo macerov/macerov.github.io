@@ -351,10 +351,11 @@ fetch('assets/models/rov.glb.gz')
     // The STEP export is Z-up; Three.js renders with Y-up. Rotate the full
     // assembly so the vehicle length stays horizontal and its +Z side points up.
     rovRoot.rotation.x = -Math.PI / 2;
+    rovPivot.rotation.y = Math.PI;
     rovPivot.add(rovRoot);
 
-    // Preserve the uploaded CAD colors and component groups. Apply a clear finish
-    // only to the pale shell material inside the pressure housing.
+    // Preserve the uploaded CAD colors and component groups. Apply clear acrylic
+    // only to the pressure housing and the matching light-lens material.
     const matCache = new Map();
     const outerKeywords = ['sidecover', 'arm', 'holdermain', 'cchannel', 'component18', 'component72'];
     let triangleCount = 0;
@@ -369,8 +370,11 @@ fetch('assets/models/rov.glb.gz')
         ancestorNames.push(p.name || '');
         p = p.parent;
       }
-      const isAcrylic = ancestorNames.some((nm) => norm(nm).includes('elhousing'))
-        && norm(orig.name) === 'mat5';
+      const hasAcrylicPart = ancestorNames.some((nm) => {
+        const name = norm(nm);
+        return name.includes('elhousing') || name.includes('lumenasm');
+      });
+      const isAcrylic = hasAcrylicPart && norm(orig.name) === 'mat5';
       const key = `${orig.uuid}:${isAcrylic}`;
       let tuned = matCache.get(key);
       if (!tuned) {
