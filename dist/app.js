@@ -337,37 +337,34 @@ function tuneMaterial(mat, isAcrylic = false) {
   return { mat: glass, isAcrylic: true };
 }
 
-function getExplodeOffsetWorld(name, worldCtr, coreCtr, facingDir) {
+function getExplodeOffsetWorld(name, worldCtr, coreCtr) {
   const direction = worldCtr.clone().sub(coreCtr);
-  if (direction.lengthSq() < 1e-8) direction.set(0, 1, 0);
+  if (direction.lengthSq() < 1e-8) direction.set(1, 0, 0);
   direction.normalize();
-  const trajectory = direction.clone().addScaledVector(facingDir, 0.42).normalize();
   const n = norm(name);
 
   if (n.startsWith('tube')) {
-    const vertical = new THREE.Vector3(0, direction.y < 0 ? -1 : 1, 0)
-      .addScaledVector(facingDir, 0.35).normalize();
-    return { vec: vertical.multiplyScalar(0.27), delay: 0.05 };
+    return { vec: direction.clone().multiplyScalar(0.24), delay: 0.05 };
   }
   if (n.includes('lumenasm')) {
-    return { vec: trajectory.clone().multiplyScalar(0.24), delay: 0.18 };
+    return { vec: direction.clone().multiplyScalar(0.20), delay: 0.18 };
   }
   if (n.startsWith('u2mini')) {
-    return { vec: trajectory.clone().multiplyScalar(0.32), delay: 0.12 };
+    return { vec: direction.clone().multiplyScalar(0.24), delay: 0.12 };
   }
   if (n.includes('elhousing')) {
-    return { vec: trajectory.clone().multiplyScalar(0.24), delay: 0.24 };
+    return { vec: direction.clone().multiplyScalar(0.18), delay: 0.24 };
   }
   if (n.startsWith('cchannel')) {
-    return { vec: trajectory.clone().multiplyScalar(0.28), delay: 0.16 };
+    return { vec: direction.clone().multiplyScalar(0.18), delay: 0.16 };
   }
   if (n.startsWith('clamp')) {
-    return { vec: trajectory.clone().multiplyScalar(0.23), delay: 0.10 };
+    return { vec: direction.clone().multiplyScalar(0.16), delay: 0.10 };
   }
   if (n.startsWith('holdermain')) {
-    return { vec: trajectory.clone().multiplyScalar(0.25), delay: 0.14 };
+    return { vec: direction.clone().multiplyScalar(0.18), delay: 0.14 };
   }
-  return { vec: trajectory.multiplyScalar(0.24), delay: 0.10 };
+  return { vec: direction.multiplyScalar(0.18), delay: 0.10 };
 }
 
 const loader = new GLTFLoader();
@@ -460,7 +457,6 @@ fetch('assets/models/rov.glb.gz')
     const coreCenter = coreBounds.isEmpty() ? assemblyCenter : coreBounds.getCenter(new THREE.Vector3());
 
     // Keep the acrylic pressure housing fixed and frame the explosion around it.
-    const facingDir = new THREE.Vector3(1, 0.38, -0.76).normalize();
     if (coreNode) {
       const mechanicalTarget = coreCenter.clone().add(new THREE.Vector3(0.12, 0.42, 0.20));
       const mechanicalViews = [
@@ -471,7 +467,6 @@ fetch('assets/models/rov.glb.gz')
         CAM_KEYS[keyIndex].target.copy(mechanicalTarget);
         CAM_KEYS[keyIndex].pos.copy(mechanicalTarget).add(mechanicalViews[i]);
       });
-      facingDir.copy(CAM_KEYS[3].pos).sub(coreCenter).normalize();
     }
 
     const box = new THREE.Box3();
@@ -500,7 +495,7 @@ fetch('assets/models/rov.glb.gz')
       // The acrylic pressure hull is the fixed datum for every other component.
       if (node === coreNode) return;
 
-      const spec = getExplodeOffsetWorld(nm, ctr, coreCenter, facingDir);
+      const spec = getExplodeOffsetWorld(nm, ctr, coreCenter);
       const origWorld = new THREE.Vector3();
       node.getWorldPosition(origWorld);
       const targetWorld = origWorld.clone().add(spec.vec);
