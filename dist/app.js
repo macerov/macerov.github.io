@@ -846,10 +846,11 @@ function updateCallouts() {
 }
 
 // ---------------- Inspect Mode & Raycasting ----------------
-const INSPECT_CAMERA_OFFSET = new THREE.Vector3(1.34, 0.62, -1.18);
+const INSPECT_TARGET_OFFSET = new THREE.Vector3(0, 0.42, 0);
+const INSPECT_CAMERA_OFFSET = new THREE.Vector3(1.16, 0.54, -1.02);
 function frameInspectCameraAtHull() {
-  controls.target.copy(modelCoreCenter);
-  camera.position.copy(modelCoreCenter).add(INSPECT_CAMERA_OFFSET);
+  controls.target.copy(modelCoreCenter).add(INSPECT_TARGET_OFFSET);
+  camera.position.copy(controls.target).add(INSPECT_CAMERA_OFFSET);
   camera.lookAt(controls.target);
   controls.update();
 }
