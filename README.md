@@ -26,15 +26,15 @@ Names below are the short public-facing labels for the final model. Counts are b
 
 ## Updating the 3D model
 
-The viewer loads `assets/models/rov.glb`. When a replacement GLB is available:
+The viewer downloads `assets/models/rov.glb.gz`, expands it in the browser, and parses the GLB. The current optimized model retains 1,853,991 triangles in 174 draw parts. When a replacement GLB is available:
 
 1. Keep a backup of the current model.
 2. Replace `assets/models/rov.glb` with the final exported file.
-3. Copy the same file to `dist/assets/models/rov.glb`.
-4. Preview locally and confirm orientation, scale, colors, component visibility, and viewer interactions.
-5. Publish the updated `dist/` files.
+3. Compress it with gzip and save it as `assets/models/rov.glb.gz`.
+4. Copy the compressed file to `dist/assets/models/rov.glb.gz`.
+5. Update the viewer's model statistics in `index.html` and publish the updated `dist/` files.
 
-The source STEP file is useful for CAD editing, but the browser viewer needs a GLB. Avoid changing the GLB filename unless `app.js` is updated too.
+The source STEP file is useful for CAD editing, but the browser viewer needs a GLB. The `.gz` suffix is decoded by `app.js`; keep the filename in sync with that fetch path.
 
 ## Tech
 
@@ -59,6 +59,7 @@ Open <http://127.0.0.1:8080/>. The local server supplies the MIME types needed f
 - `styles.css` — responsive design and visual theme
 - `app.js` — Three.js scene, scroll choreography, and interactions
 - `content.js` — component information and design evolution content
-- `assets/models/rov.glb` — model currently used by the viewer
+- `assets/models/rov.glb` — optimized GLB working copy
+- `assets/models/rov.glb.gz` — compressed GLB currently used by the viewer
 - `dist/` — publishable static site copy
 

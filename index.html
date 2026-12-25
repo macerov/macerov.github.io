@@ -100,7 +100,7 @@
           <li><a href="#hero" data-chapter="0" data-preview="3"><span class="index__num">01</span><span class="index__text"><span class="index__name">Overview</span><span class="index__hint">Beyond the surface · 3D reveal</span></span><span class="index__here">You are here</span><span class="index__arrow" aria-hidden="true">→</span></a></li>
           <li><a href="#mission" data-chapter="1" data-preview="3"><span class="index__num">02</span><span class="index__text"><span class="index__name">Mission</span><span class="index__hint">Autonomous underwater operation</span></span><span class="index__here">You are here</span><span class="index__arrow" aria-hidden="true">→</span></a></li>
           <li><a href="#glance" data-chapter="2" data-preview="3"><span class="index__num">03</span><span class="index__text"><span class="index__name">At a glance</span><span class="index__hint">Platform specs &amp; control stack</span></span><span class="index__here">You are here</span><span class="index__arrow" aria-hidden="true">→</span></a></li>
-          <li><a href="#propulsion" data-chapter="3" data-preview="2"><span class="index__num">04</span><span class="index__text"><span class="index__name">Propulsion</span><span class="index__hint">8-thruster control &amp; live spin</span></span><span class="index__here">You are here</span><span class="index__arrow" aria-hidden="true">→</span></a></li>
+          <li><a href="#propulsion" data-chapter="3" data-preview="2"><span class="index__num">04</span><span class="index__text"><span class="index__name">Propulsion</span><span class="index__hint">8-thruster arrangement</span></span><span class="index__here">You are here</span><span class="index__arrow" aria-hidden="true">→</span></a></li>
           <li><a href="#exploded" data-chapter="4" data-preview="3"><span class="index__num">05</span><span class="index__text"><span class="index__name">Mechanical</span><span class="index__hint">Exploded CAD disassembly</span></span><span class="index__here">You are here</span><span class="index__arrow" aria-hidden="true">→</span></a></li>
           <li><a href="#core" data-chapter="5" data-preview="1"><span class="index__num">06</span><span class="index__text"><span class="index__name">Pressure hull</span><span class="index__hint">Acrylic enclosure &amp; internal sled</span></span><span class="index__here">You are here</span><span class="index__arrow" aria-hidden="true">→</span></a></li>
           <li><a href="#electronics" data-chapter="6" data-preview="3"><span class="index__num">07</span><span class="index__text"><span class="index__name">Electronics &amp; Autonomy</span><span class="index__hint">Architecture &amp; pipeline</span></span><span class="index__here">You are here</span><span class="index__arrow" aria-hidden="true">→</span></a></li>
@@ -233,13 +233,6 @@
       <button class="chip is-active" type="button" data-mode="solid">Solid</button>
       <button class="chip" type="button" data-mode="xray">X-Ray</button>
       <button class="chip" type="button" data-mode="wireframe">Wire</button>
-    </div>
-    <div class="inspect-dock__group" role="group" aria-label="Thruster test">
-      <span class="inspect-dock__label">Thrust</span>
-      <button class="chip is-active" type="button" data-thrust="off">Off</button>
-      <button class="chip" type="button" data-thrust="hover">Hover</button>
-      <button class="chip" type="button" data-thrust="forward">Fwd</button>
-      <button class="chip" type="button" data-thrust="dive">Dive</button>
     </div>
     <div class="inspect-dock__group">
       <button class="chip is-active" type="button" id="btn-autorotate">Spin</button>
@@ -377,14 +370,7 @@
             <div class="dof-item"><strong>Heave</strong><span>Vertical depth movement</span></div>
             <div class="dof-item"><strong>Yaw</strong><span>Heading rotation</span></div>
           </div>
-          <div class="inline-thrust" role="group" aria-label="Preview thruster spin modes">
-            <span class="inline-thrust__label">Preview propellers:</span>
-            <button class="chip is-active" type="button" data-thrust="off">Off</button>
-            <button class="chip" type="button" data-thrust="hover">Hover</button>
-            <button class="chip" type="button" data-thrust="forward">Fwd</button>
-            <button class="chip" type="button" data-thrust="dive">Dive</button>
-          </div>
-          <p class="micro-note">Pitch/roll capability and exact motor spin directions: to be confirmed after ArduSub frame-mix validation. Propeller preview is visual only.</p>
+          <p class="micro-note">Thruster bodies and blades are rendered from the uploaded CAD. Rotor motion is not included in this GLTF export.</p>
         </div>
       </div>
     </section>
@@ -539,7 +525,7 @@
             <p class="eyebrow" style="justify-content:center;margin-bottom:8px"><span class="sq sq--teal" aria-hidden="true"></span>09 · Interactive 3D explorer</p>
             <h2 class="display-md">Explore the engineering.</h2>
             <p class="lead" style="margin:10px auto 0;font-size:0.94rem">
-              Orbit 360°, zoom into fasteners and thrusters, drag the Explode slider, switch Solid / X-Ray / Wireframe, test propeller spin modes, or click any component to read its role and status.
+              Orbit 360°, zoom into fasteners and thrusters, drag the Explode slider, switch Solid / X-Ray / Wireframe, or click any component to read its role and status.
             </p>
             <div class="hero-actions" style="justify-content:center;margin-top:20px">
               <button class="btn btn--primary" id="btn-launch-inspect" type="button">Enter 3D Explorer</button>
@@ -667,7 +653,7 @@
             <div class="spec-row"><dt>Vehicle type</dt><dd>Autonomous Underwater Vehicle (SAUVC platform)</dd></div>
             <div class="spec-row"><dt>Flight controller &amp; firmware</dt><dd>Pixhawk 2.4.8 · ArduSub 4.7.2 · QGroundControl</dd></div>
             <div class="spec-row"><dt>Source CAD file</dt><dd>ROV_MAN_METAL_SHARP.step (AP214, 82.2 MB)</dd></div>
-            <div class="spec-row"><dt>Web 3D asset</dt><dd>assets/models/rov.glb (8.75 MB · 461,908 triangles)</dd></div>
+            <div class="spec-row"><dt>Web 3D asset</dt><dd>assets/models/rov.glb.gz (14.5 MiB download · 1,853,991 triangles · 174 draw parts)</dd></div>
             <div class="spec-row"><dt>Width (X-axis, hull axis)</dt><dd>487.5 mm (−243.7 to +243.7 mm)</dd></div>
             <div class="spec-row"><dt>Profile Height (Y-axis)</dt><dd>120.3 mm (−60.1 to +60.1 mm)</dd></div>
             <div class="spec-row"><dt>Overall Span (Z-axis)</dt><dd>491.6 mm (−245.8 to +245.8 mm)</dd></div>
@@ -778,6 +764,6 @@
     </div>
   </footer>
 
-  <script type="module" src="app.js?v=12"></script>
+  <script type="module" src="app.js?v=13"></script>
 </body>
 </html>
