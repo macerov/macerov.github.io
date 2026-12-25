@@ -26,7 +26,7 @@ Names below are the short public-facing labels for the final model. Counts are b
 
 ## Updating the 3D model
 
-The viewer downloads `assets/models/rov.glb.gz`, expands it in the browser, and parses the GLB. The current optimized model retains 1,853,991 triangles in 174 draw parts. When a replacement GLB is available:
+The viewer downloads `assets/models/rov.glb.gz`, expands it in the browser, and parses the GLB. The current optimized model retains 1,853,991 triangles in 174 draw parts. The viewer rotates the STEP export's Z-up axes into Three.js Y-up so the vehicle sits upright. When a replacement GLB is available:
 
 1. Keep a backup of the current model.
 2. Replace `assets/models/rov.glb` with the final exported file.

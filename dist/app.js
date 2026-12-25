@@ -97,21 +97,21 @@ if (!reduceMotion && typeof window.Lenis === 'function') {
 // ---------------- Three.js Setup ----------------
 const renderer = new THREE.WebGLRenderer({
   canvas,
-  antialias: false,
+  antialias: true,
   alpha: true,
   powerPreference: 'high-performance',
 });
-renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.35));
+renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.25));
 renderer.setSize(window.innerWidth, window.innerHeight, false);
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 1.16;
+renderer.toneMappingExposure = 1.08;
 
 const scene = new THREE.Scene();
 // Deep ocean navy far fog blending floor edges seamlessly
 scene.fog = new THREE.Fog(0x060b12, 2.2, 5.4);
 
-const camera = new THREE.PerspectiveCamera(35, window.innerWidth / window.innerHeight, 0.01, 20);
+const camera = new THREE.PerspectiveCamera(window.innerWidth < 720 ? 44 : 38, window.innerWidth / window.innerHeight, 0.01, 20);
 camera.position.set(0.72, 0.36, 0.78);
 
 const controls = new OrbitControls(camera, canvas);
@@ -227,7 +227,7 @@ function makeRadarFloor() {
   });
   const floor = new THREE.Mesh(new THREE.PlaneGeometry(1.5, 1.5), mat);
   floor.rotation.x = -Math.PI / 2;
-  floor.position.y = -0.095;
+  floor.position.y = -0.15;
   return floor;
 }
 const radarFloor = makeRadarFloor();
@@ -291,20 +291,31 @@ function cleanLabel(name) {
 }
 
 function tuneMaterial(mat, isAcrylic = false) {
-  if (!isAcrylic) return { mat: mat.clone(), isAcrylic: false };
+  if (!isAcrylic) {
+    const finish = mat.clone();
+    const r = finish.color.r, g = finish.color.g, b = finish.color.b;
+    const high = Math.max(r, g, b);
+    const low = Math.min(r, g, b);
+    const saturation = high > 0 ? (high - low) / high : 0;
+    const luminance = 0.2126 * r + 0.7152 * g + 0.0722 * b;
+    finish.metalness = saturation < 0.14 ? (luminance < 0.12 ? 0.42 : 0.62) : 0.22;
+    finish.roughness = saturation < 0.14 ? (luminance < 0.12 ? 0.36 : 0.3) : 0.38;
+    finish.envMapIntensity = 1.15;
+    return { mat: finish, isAcrylic: false };
+  }
 
   const glass = new THREE.MeshPhysicalMaterial({
     name: mat.name,
     color: mat.color.clone(),
     map: mat.map || null,
-    metalness: 0.02,
-    roughness: 0.08,
+    metalness: 0.01,
+    roughness: 0.055,
     clearcoat: 1.0,
     clearcoatRoughness: 0.04,
-    transmission: 0.82,
-    thickness: 0.008,
+    transmission: 0.72,
+    thickness: 0.01,
     transparent: true,
-    opacity: 0.32,
+    opacity: 0.26,
     depthWrite: false,
     side: THREE.DoubleSide,
   });
@@ -337,6 +348,9 @@ fetch('assets/models/rov.glb.gz')
     new URL('assets/models/', window.location.href).href,
     (gltf) => {
     rovRoot = gltf.scene;
+    // The STEP export is Z-up; Three.js renders with Y-up. Rotate the full
+    // assembly so the vehicle length stays horizontal and its +Z side points up.
+    rovRoot.rotation.x = -Math.PI / 2;
     rovPivot.add(rovRoot);
 
     // Preserve the uploaded CAD colors and component groups. Apply a clear finish
@@ -707,6 +721,7 @@ function onScrollUpdate() {
 
 window.addEventListener('scroll', onScrollUpdate, { passive: true });
 window.addEventListener('resize', () => {
+  camera.fov = window.innerWidth < 720 ? 44 : 38;
   camera.aspect = window.innerWidth / window.innerHeight;
   camera.updateProjectionMatrix();
   renderer.setSize(window.innerWidth, window.innerHeight, false);
