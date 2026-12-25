@@ -98,11 +98,13 @@ if (!reduceMotion && typeof window.Lenis === 'function') {
 // ---------------- Three.js Setup ----------------
 const renderer = new THREE.WebGLRenderer({
   canvas,
-  antialias: true,
+  antialias: false,
   alpha: true,
   powerPreference: 'high-performance',
 });
-renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+// The final CAD export is much denser than the previous web model. Render at
+// native-ish resolution to keep the scene responsive on laptops and phones.
+renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.15));
 renderer.setSize(window.innerWidth, window.innerHeight, false);
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -378,34 +380,6 @@ function tuneMaterial(mat) {
     };
   }
 
-  // Internal 4500_orange pack (mat_7) — true satin industrial orange
-  if (nm === 'mat_7') {
-    return {
-      mat: new THREE.MeshStandardMaterial({
-        name: mat.name,
-        color: new THREE.Color(0xd85c14),
-        metalness: 0.1,
-        roughness: 0.4,
-        envMapIntensity: 0.65,
-      }),
-      isAcrylic: false,
-    };
-  }
-
-  // Hall Sensor accent (mat_11) — crisp technical yellow
-  if (nm === 'mat_11') {
-    return {
-      mat: new THREE.MeshStandardMaterial({
-        name: mat.name,
-        color: new THREE.Color(0xdcc228),
-        metalness: 0.2,
-        roughness: 0.35,
-        envMapIntensity: 0.7,
-      }),
-      isAcrylic: false,
-    };
-  }
-
   // New final export: mat_3 is the neutral structural metal.
   if (nm === 'mat_3') {
     return {
@@ -421,7 +395,7 @@ function tuneMaterial(mat) {
   }
 
   // Thrusters & dark collars (mat_0, mat_4, mat_6, mat_9) — true neutral satin charcoal-black
-  if (nm === 'mat_0' || nm === 'mat_4' || nm === 'mat_6' || nm === 'mat_9') {
+  if (nm === 'mat_0' || nm === 'mat_4' || nm === 'mat_6') {
     return {
       mat: new THREE.MeshStandardMaterial({
         name: mat.name,
@@ -436,7 +410,8 @@ function tuneMaterial(mat) {
 
   // Fasteners, steel pods & neutral hardware — pure untinted brushed stainless steel
   const lum = c.r * 0.299 + c.g * 0.587 + c.b * 0.114;
-  c.setRGB(lum, lum, lum).multiplyScalar(lum > 0.5 ? 0.85 : 0.95);
+  // Preserve CAD-exported base colors for components without a specific
+  // viewer override. The previous grayscale pass washed out the hull details.
   return {
     mat: new THREE.MeshStandardMaterial({
       name: mat.name,
@@ -500,10 +475,17 @@ function getExplodeOffsetWorld(name, worldCtr) {
 }
 
 const loader = new GLTFLoader();
+// The updated CAD export uses dense per-part meshes whose blade geometry no
+// longer matches the old viewer's hard-coded propeller split coordinates.
+const enableLegacyPropellerDeformation = false;
 loader.load(
   'assets/models/rov.glb',
   (gltf) => {
     rovRoot = gltf.scene;
+    // STEP export uses Y as the long hull axis; the viewer expects Y-up with
+    // the vehicle's long axis along Z. Rotate and slightly reduce for framing.
+    rovRoot.rotation.x = Math.PI / 2;
+    rovRoot.scale.setScalar(0.72);
     rovPivot.add(rovRoot);
 
     // Upgrade materials once per shared material name
@@ -532,13 +514,13 @@ loader.load(
         tuned = {
           mat: new THREE.MeshPhysicalMaterial({
             name: 'Acrylic Hull',
-            color: new THREE.Color(0xdce6f0),
+            color: orig.color ? orig.color.clone().lerp(new THREE.Color(0xdce6f0), 0.35) : new THREE.Color(0xdce6f0),
             metalness: 0.02,
             roughness: 0.08,
             clearcoat: 1,
             clearcoatRoughness: 0.05,
             transparent: true,
-            opacity: 0.2,
+            opacity: 0.3,
             depthWrite: false,
             side: THREE.DoubleSide,
           }),
@@ -677,7 +659,7 @@ loader.load(
       }
 
       // Split the ACTUAL CAD 3-blade propeller out of each U2_Mini mesh so the real blades spin!
-      if (nk.startsWith('u2mini')) {
+      if (nk.startsWith('u2mini') && enableLegacyPropellerDeformation) {
         const isDuplicateCorner = nk.includes('mirror2mirror');
         if (isDuplicateCorner) {
           // Hide accidental overlapping duplicate corner thruster at (-180, 0, 190)mm
@@ -989,7 +971,7 @@ function applyMaterialMode(mode, coreFade = 0) {
 // ---------------- Scroll Choreography (Asymmetric Split Framing) ----------------
 const CAM_KEYS = [
   // 01 Hero: ROV framed cleanly right-of-center leaving left open for headline
-  { pos: new THREE.Vector3(0.72, 0.34, 0.78), target: new THREE.Vector3(-0.11, -0.02, -0.02) },
+  { pos: new THREE.Vector3(0.72, 0.34, 0.78), target: new THREE.Vector3(-0.20, -0.02, 0.08) },
   // 03 At a Glance: elevated architectural top-3/4, bottom clear for glance strip
   { pos: new THREE.Vector3(0.06, 0.92, 0.44), target: new THREE.Vector3(0.0, -0.08, 0.0) },
   // 04 Propulsion: crisp low 3/4 view highlighting thrusters while copy sits right
@@ -1482,10 +1464,13 @@ tabButtons.forEach((btn) => {
 
 // ---------------- Animation Loop ----------------
 let lastTime = performance.now();
+let lastRenderAt = 0;
 let prevCoreFade = -1;
 
 function tick(now) {
   requestAnimationFrame(tick);
+  if (now - lastRenderAt < 33) return;
+  lastRenderAt = now;
   const dt = Math.min(0.05, (now - lastTime) * 0.001);
   lastTime = now;
 
@@ -1493,7 +1478,7 @@ function tick(now) {
 
   // Subtle buoyancy float
   const tSec = now * 0.001;
-  if (rovRoot && !reduceMotion) {
+  if (rovRoot && isInspecting && !reduceMotion) {
     const floatAmp = isInspecting ? 0.0025 : 0.005;
     rovPivot.position.y = Math.sin(tSec * 1.15) * floatAmp;
     rovPivot.rotation.z = Math.sin(tSec * 0.72) * 0.01;
