@@ -260,9 +260,6 @@ scene.add(rovPivot);
 let rovRoot = null;
 const modelCoreCenter = new THREE.Vector3();
 const explodeEntries = []; // { node, origLocal, worldDir, offsetMag, delay, parentGroup }
-const guideLinesGroup = new THREE.Group();
-rovPivot.add(guideLinesGroup);
-let guideLinePairs = []; // { lineMat, posAttr, startWorldLocalToPivot, node }
 const meshMeta = new Map(); // mesh.uuid -> { origMat, origColor, isAcrylic, isOuter, label }
 const pickableMeshes = [];
 const calloutAnchors = {}; // key -> THREE.Object3D
@@ -338,40 +335,49 @@ function tuneMaterial(mat, isAcrylic = false) {
   return { mat: glass, isAcrylic: true };
 }
 
-function getExplodeOffsetWorld(name, worldCtr, coreCtr, screenRight, screenUp, fallbackIndex) {
+function getExplodeOffsetWorld(name, worldCtr, coreCtr, fallbackIndex) {
+  // Move each CAD group along its own 3D ray from the fixed acrylic hull.
+  // Keeping the depth component is what makes the assembly open in every direction.
   const radial = worldCtr.clone().sub(coreCtr);
-  const direction = screenRight.clone().multiplyScalar(radial.dot(screenRight))
-    .addScaledVector(screenUp, radial.dot(screenUp));
+  const direction = radial.clone();
   if (direction.lengthSq() < 1e-6) {
+    // Only nearly central parts need a stable 3D fallback direction.
     const angle = fallbackIndex * 2.399963229728653;
-    direction.copy(screenRight).multiplyScalar(Math.cos(angle))
-      .addScaledVector(screenUp, Math.sin(angle));
+    const y = ((fallbackIndex * 0.61803398875) % 1) * 1.2 - 0.6;
+    const ring = Math.sqrt(1 - y * y);
+    direction.set(Math.cos(angle) * ring, y, Math.sin(angle) * ring);
   }
   direction.normalize();
   const n = norm(name);
 
   if (n.startsWith('tube')) {
-    return { vec: direction.clone().multiplyScalar(0.34), delay: 0.05 };
+    return { vec: direction.clone().multiplyScalar(0.30), delay: 0.05 };
+  }
+  if (n.includes('sidecoversharp')) {
+    return { vec: direction.clone().multiplyScalar(0.30), delay: 0.08 };
   }
   if (n.includes('lumenasm')) {
-    return { vec: direction.clone().multiplyScalar(0.28), delay: 0.18 };
+    return { vec: direction.clone().multiplyScalar(0.22), delay: 0.18 };
   }
   if (n.startsWith('u2mini')) {
-    return { vec: direction.clone().multiplyScalar(0.34), delay: 0.12 };
+    return { vec: direction.clone().multiplyScalar(0.23), delay: 0.12 };
   }
   if (n.includes('elhousing')) {
-    return { vec: direction.clone().multiplyScalar(0.28), delay: 0.24 };
+    return { vec: direction.clone().multiplyScalar(0.20), delay: 0.24 };
+  }
+  if (n.startsWith('arm')) {
+    return { vec: direction.clone().multiplyScalar(0.22), delay: 0.13 };
   }
   if (n.startsWith('cchannel')) {
-    return { vec: direction.clone().multiplyScalar(0.28), delay: 0.16 };
+    return { vec: direction.clone().multiplyScalar(0.20), delay: 0.16 };
   }
   if (n.startsWith('clamp')) {
-    return { vec: direction.clone().multiplyScalar(0.26), delay: 0.10 };
+    return { vec: direction.clone().multiplyScalar(0.18), delay: 0.10 };
   }
   if (n.startsWith('holdermain')) {
-    return { vec: direction.clone().multiplyScalar(0.28), delay: 0.14 };
+    return { vec: direction.clone().multiplyScalar(0.20), delay: 0.14 };
   }
-  return { vec: direction.multiplyScalar(0.25), delay: 0.10 };
+  return { vec: direction.multiplyScalar(0.18), delay: 0.10 };
 }
 
 const loader = new GLTFLoader();
@@ -476,18 +482,8 @@ fetch('assets/models/rov.glb.gz')
         CAM_KEYS[keyIndex].pos.copy(mechanicalTarget).add(mechanicalViews[i]);
       });
     }
-    const viewDirection = CAM_KEYS[3].target.clone().sub(CAM_KEYS[3].pos).normalize();
-    const screenRight = new THREE.Vector3().crossVectors(viewDirection, new THREE.Vector3(0, 1, 0)).normalize();
-    const screenUp = new THREE.Vector3().crossVectors(screenRight, viewDirection).normalize();
-
     const box = new THREE.Box3();
     const ctr = new THREE.Vector3();
-    const guideMat = new THREE.LineBasicMaterial({
-      color: 0x38bdf8,
-      transparent: true,
-      opacity: 0,
-      depthWrite: false,
-    });
 
     assemblyNodes.forEach((node, nodeIndex) => {
       const nm = node.name || '';
@@ -506,7 +502,7 @@ fetch('assets/models/rov.glb.gz')
       // The acrylic pressure hull is the fixed datum for every other component.
       if (node === coreNode) return;
 
-      const spec = getExplodeOffsetWorld(nm, ctr, coreCenter, screenRight, screenUp, nodeIndex);
+      const spec = getExplodeOffsetWorld(nm, ctr, coreCenter, nodeIndex);
       const origWorld = new THREE.Vector3();
       node.getWorldPosition(origWorld);
       const targetWorld = origWorld.clone().add(spec.vec);
@@ -518,24 +514,7 @@ fetch('assets/models/rov.glb.gz')
         localDelta: targetLocal.sub(origLocal),
         delay: spec.delay,
       });
-
-      const startLocal = rovPivot.worldToLocal(ctr.clone());
-      const arr = new Float32Array([
-        startLocal.x, startLocal.y, startLocal.z,
-        startLocal.x, startLocal.y, startLocal.z,
-      ]);
-      const g = new THREE.BufferGeometry();
-      g.setAttribute('position', new THREE.BufferAttribute(arr, 3));
-      guideLinesGroup.add(new THREE.Line(g, guideMat));
-      guideLinePairs.push({
-        posAttr: g.getAttribute('position'),
-        origCtr: startLocal.clone(),
-        node,
-        localBoxCenter: node.worldToLocal(ctr.clone()),
-      });
     });
-
-    guideLinesGroup.userData.mat = guideMat;
 
     // Finish intro loader cleanly
     introFill.style.transform = 'scaleX(1)';
@@ -559,24 +538,6 @@ function applyExplode(amount) {
     e.node.position.copy(e.origLocal).addScaledVector(e.localDelta, localT);
   }
 
-  // Update guide lines connecting assembled center to exploded center
-  const gMat = guideLinesGroup.userData.mat;
-  if (gMat) {
-    const show = smoothstep(0.06, 0.25, amount) * (currentRenderMode === 'solid' ? 0.38 : 0.2);
-    gMat.opacity = show;
-    guideLinesGroup.visible = show > 0.01;
-    if (guideLinesGroup.visible) {
-      const tmpW = new THREE.Vector3();
-      for (let i = 0; i < guideLinePairs.length; i++) {
-        const pair = guideLinePairs[i];
-        tmpW.copy(pair.localBoxCenter);
-        pair.node.localToWorld(tmpW);
-        const endL = rovPivot.worldToLocal(tmpW);
-        pair.posAttr.setXYZ(1, endL.x, endL.y, endL.z);
-        pair.posAttr.needsUpdate = true;
-      }
-    }
-  }
 }
 
 function applyMaterialMode(mode, coreFade = 0) {
