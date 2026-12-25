@@ -293,6 +293,14 @@ function cleanLabel(name) {
 function tuneMaterial(mat, isAcrylic = false) {
   if (!isAcrylic) {
     const finish = mat.clone();
+    if (['mat2', 'mat8', 'mat13'].includes(norm(mat.name))) {
+      finish.color.setHex(0x7d111c);
+      finish.metalness = 0.28;
+      finish.roughness = 0.3;
+      finish.envMapIntensity = 1.18;
+      return { mat: finish, isAcrylic: false };
+    }
+
     const r = finish.color.r, g = finish.color.g, b = finish.color.b;
     const high = Math.max(r, g, b);
     const low = Math.min(r, g, b);
@@ -322,11 +330,34 @@ function tuneMaterial(mat, isAcrylic = false) {
   return { mat: glass, isAcrylic: true };
 }
 
-function getExplodeOffsetWorld(worldCtr, assemblyCtr) {
+function getExplodeOffsetWorld(name, worldCtr, assemblyCtr) {
   const direction = worldCtr.clone().sub(assemblyCtr);
   if (direction.lengthSq() < 1e-8) direction.set(0, 1, 0);
-  direction.normalize();
-  return { vec: direction.multiplyScalar(0.085), delay: 0.08 };
+  const n = norm(name);
+  const sign = (value) => value < 0 ? -1 : 1;
+
+  if (n.startsWith('tube')) {
+    return { vec: new THREE.Vector3(0, sign(worldCtr.y) * 0.16, 0), delay: 0.05 };
+  }
+  if (n.includes('lumenasm')) {
+    return { vec: new THREE.Vector3(sign(worldCtr.x) * 0.14, 0, 0), delay: 0.18 };
+  }
+  if (n.startsWith('u2mini')) {
+    return { vec: direction.normalize().multiplyScalar(0.20), delay: 0.12 };
+  }
+  if (n.includes('elhousing')) {
+    return { vec: new THREE.Vector3(sign(worldCtr.x) * 0.16, 0, 0), delay: 0.24 };
+  }
+  if (n.startsWith('cchannel')) {
+    return { vec: direction.normalize().multiplyScalar(0.13), delay: 0.16 };
+  }
+  if (n.startsWith('clamp')) {
+    return { vec: direction.normalize().multiplyScalar(0.12), delay: 0.10 };
+  }
+  if (n.startsWith('holdermain')) {
+    return { vec: new THREE.Vector3(0, 0, sign(worldCtr.z) * 0.15), delay: 0.14 };
+  }
+  return { vec: direction.normalize().multiplyScalar(0.13), delay: 0.10 };
 }
 
 const loader = new GLTFLoader();
@@ -437,7 +468,7 @@ fetch('assets/models/rov.glb.gz')
       if (nk.includes('4500orange')) calloutAnchors.battery = node;
       if (nk.includes('hallsensor')) calloutAnchors.sensor = node;
 
-      const spec = getExplodeOffsetWorld(ctr, assemblyCenter);
+      const spec = getExplodeOffsetWorld(nm, ctr, assemblyCenter);
       const origWorld = new THREE.Vector3();
       node.getWorldPosition(origWorld);
       const targetWorld = origWorld.clone().add(spec.vec);
