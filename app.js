@@ -121,7 +121,7 @@ controls.minDistance = 0.22;
 controls.maxDistance = 2.6;
 controls.target.set(0.13, -0.10, 0.26);
 controls.enabled = false;
-controls.autoRotate = true;
+controls.autoRotate = false;
 controls.autoRotateSpeed = 0.85;
 
 // Minimal Neutral Studio Environment — clean white/grey softboxes over charcoal
@@ -408,6 +408,7 @@ fetch('assets/models/rov.glb.gz')
     // Preserve the uploaded CAD colors and component groups. Apply clear acrylic
     // only to the pressure housing and the matching light-lens material.
     const matCache = new Map();
+    const coreAcrylicMeshes = [];
     const outerKeywords = ['sidecover', 'arm', 'holdermain', 'cchannel', 'component18', 'component72'];
     let triangleCount = 0;
     let meshCount = 0;
@@ -425,6 +426,9 @@ fetch('assets/models/rov.glb.gz')
         const name = norm(nm);
         return name.includes('elhousing') || name.includes('lumenasm');
       });
+      const isCoreAcrylic = ancestorNames.some((nm) => norm(nm).includes('elhousing'))
+        && norm(orig.name) === 'mat5';
+      if (isCoreAcrylic) coreAcrylicMeshes.push(obj);
       const isAcrylic = hasAcrylicPart && norm(orig.name) === 'mat5';
       const key = `${orig.uuid}:${isAcrylic}`;
       let tuned = matCache.get(key);
@@ -467,12 +471,16 @@ fetch('assets/models/rov.glb.gz')
     const assemblyBounds = new THREE.Box3().setFromObject(modelAssembly);
     const assemblyCenter = assemblyBounds.getCenter(new THREE.Vector3());
     const coreNode = assemblyNodes.find((node) => norm(node.name).includes('elhousing')) || null;
-    const coreBounds = coreNode ? new THREE.Box3().setFromObject(coreNode) : new THREE.Box3();
+    const acrylicBounds = new THREE.Box3();
+    coreAcrylicMeshes.forEach((mesh) => acrylicBounds.expandByObject(mesh));
+    const coreBounds = !acrylicBounds.isEmpty()
+      ? acrylicBounds
+      : (coreNode ? new THREE.Box3().setFromObject(coreNode) : new THREE.Box3());
     const coreCenter = coreBounds.isEmpty() ? assemblyCenter : coreBounds.getCenter(new THREE.Vector3());
     modelCoreCenter.copy(coreCenter);
     // Keep the acrylic pressure housing fixed and frame the explosion around it.
     if (coreNode) {
-      const mechanicalTarget = coreCenter.clone().add(new THREE.Vector3(0.12, 0.42, 0.20));
+      const mechanicalTarget = coreCenter.clone();
       const mechanicalViews = [
         new THREE.Vector3(1.16, 0.54, -1.02),
         new THREE.Vector3(1.06, 0.54, -1.13),
@@ -810,7 +818,7 @@ function updateCallouts() {
 }
 
 // ---------------- Inspect Mode & Raycasting ----------------
-const INSPECT_TARGET_OFFSET = new THREE.Vector3(0, 0.42, 0);
+const INSPECT_TARGET_OFFSET = new THREE.Vector3(0, 0, 0);
 const INSPECT_CAMERA_OFFSET = new THREE.Vector3(1.16, 0.54, -1.02);
 function frameInspectCameraAtHull() {
   controls.target.copy(modelCoreCenter).add(INSPECT_TARGET_OFFSET);
@@ -833,6 +841,8 @@ function setInspectMode(enable) {
   if (enable) {
     if (lenis) lenis.stop();
     document.body.style.overflow = 'hidden';
+    controls.autoRotate = false;
+    btnAutoRotate.classList.remove('is-active');
     frameInspectCameraAtHull();
     currentCoreReveal = 0;
     applyMaterialMode(currentRenderMode, 0);
@@ -879,6 +889,8 @@ btnAutoRotate.addEventListener('click', () => {
 });
 
 btnResetCam.addEventListener('click', () => {
+  controls.autoRotate = false;
+  btnAutoRotate.classList.remove('is-active');
   frameInspectCameraAtHull();
 });
 
