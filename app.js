@@ -112,7 +112,7 @@ const scene = new THREE.Scene();
 scene.fog = new THREE.Fog(0x060b12, 2.2, 5.4);
 
 const camera = new THREE.PerspectiveCamera(window.innerWidth < 720 ? 44 : 38, window.innerWidth / window.innerHeight, 0.01, 20);
-camera.position.set(0.72, 0.78, 0.78);
+camera.position.set(0.72, 0.78, -0.78);
 
 const controls = new OrbitControls(camera, canvas);
 controls.enableDamping = true;
@@ -604,19 +604,19 @@ function applyMaterialMode(mode, coreFade = 0) {
 // ---------------- Scroll Choreography (Asymmetric Split Framing) ----------------
 const CAM_KEYS = [
   // 01 Hero: ROV framed cleanly right-of-center leaving left open for headline
-  { pos: new THREE.Vector3(0.72, 0.78, 0.78), target: new THREE.Vector3(-0.11, -0.02, -0.02) },
+  { pos: new THREE.Vector3(0.72, 0.78, -0.78), target: new THREE.Vector3(-0.11, -0.02, 0.02) },
   // 03 At a Glance: elevated architectural top-3/4, bottom clear for glance strip
-  { pos: new THREE.Vector3(0.06, 0.92, 0.44), target: new THREE.Vector3(0.0, -0.08, 0.0) },
+  { pos: new THREE.Vector3(0.06, 0.92, -0.44), target: new THREE.Vector3(0.0, -0.08, 0.0) },
   // 04 Propulsion: crisp low 3/4 view highlighting thrusters while copy sits right
-  { pos: new THREE.Vector3(0.46, 0.43, 0.62), target: new THREE.Vector3(0.18, -0.01, 0.08) },
+  { pos: new THREE.Vector3(0.46, 0.43, -0.62), target: new THREE.Vector3(0.18, -0.01, -0.08) },
   // 05 Mechanical Explode Start
-  { pos: new THREE.Vector3(0.86, 0.56, 0.96), target: new THREE.Vector3(-0.08, -0.02, 0.0) },
+  { pos: new THREE.Vector3(0.86, 0.56, -0.96), target: new THREE.Vector3(-0.08, -0.02, 0.0) },
   // 05 Mechanical Explode End
-  { pos: new THREE.Vector3(-0.68, 0.56, 0.94), target: new THREE.Vector3(-0.05, 0.0, 0.0) },
+  { pos: new THREE.Vector3(-0.68, 0.56, -0.94), target: new THREE.Vector3(-0.05, 0.0, 0.0) },
   // 06 Pressure Hull: clear acrylic tube focus on right while copy sits left
-  { pos: new THREE.Vector3(0.44, 0.18, 0.44), target: new THREE.Vector3(-0.09, -0.01, -0.02) },
+  { pos: new THREE.Vector3(0.44, 0.18, -0.44), target: new THREE.Vector3(-0.09, -0.01, 0.02) },
   // 09 Interactive 3D Explorer prompt: centered showcase
-  { pos: new THREE.Vector3(0.68, 0.72, 0.76), target: new THREE.Vector3(0.0, -0.07, 0.0) },
+  { pos: new THREE.Vector3(0.68, 0.72, -0.76), target: new THREE.Vector3(0.0, -0.07, 0.0) },
 ];
 
 const desiredCamPos = CAM_KEYS[0].pos.clone();
@@ -875,7 +875,7 @@ btnAutoRotate.addEventListener('click', () => {
 });
 
 btnResetCam.addEventListener('click', () => {
-  camera.position.set(0.68, 0.72, 0.76);
+  camera.position.set(0.68, 0.72, -0.76);
   controls.target.set(0, -0.01, 0);
   controls.update();
 });
