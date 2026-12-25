@@ -258,6 +258,7 @@ const rovPivot = new THREE.Group();
 scene.add(rovPivot);
 
 let rovRoot = null;
+const modelCoreCenter = new THREE.Vector3();
 const explodeEntries = []; // { node, origLocal, worldDir, offsetMag, delay, parentGroup }
 const guideLinesGroup = new THREE.Group();
 rovPivot.add(guideLinesGroup);
@@ -461,6 +462,7 @@ fetch('assets/models/rov.glb.gz')
     const coreNode = assemblyNodes.find((node) => norm(node.name).includes('elhousing')) || null;
     const coreBounds = coreNode ? new THREE.Box3().setFromObject(coreNode) : new THREE.Box3();
     const coreCenter = coreBounds.isEmpty() ? assemblyCenter : coreBounds.getCenter(new THREE.Vector3());
+    modelCoreCenter.copy(coreCenter);
 
     // Keep the acrylic pressure housing fixed and frame the explosion around it.
     if (coreNode) {
@@ -844,6 +846,14 @@ function updateCallouts() {
 }
 
 // ---------------- Inspect Mode & Raycasting ----------------
+const INSPECT_CAMERA_OFFSET = new THREE.Vector3(1.34, 0.62, -1.18);
+function frameInspectCameraAtHull() {
+  controls.target.copy(modelCoreCenter);
+  camera.position.copy(modelCoreCenter).add(INSPECT_CAMERA_OFFSET);
+  camera.lookAt(controls.target);
+  controls.update();
+}
+
 function setInspectMode(enable) {
   isInspecting = enable;
   stageEl.classList.toggle('is-interactive', enable);
@@ -858,7 +868,7 @@ function setInspectMode(enable) {
   if (enable) {
     if (lenis) lenis.stop();
     document.body.style.overflow = 'hidden';
-    controls.target.copy(desiredTarget);
+    frameInspectCameraAtHull();
     currentCoreReveal = 0;
     applyMaterialMode(currentRenderMode, 0);
     sliderExplode.value = String(Math.round(currentExplode * 100));
@@ -904,9 +914,7 @@ btnAutoRotate.addEventListener('click', () => {
 });
 
 btnResetCam.addEventListener('click', () => {
-  camera.position.copy(CAM_KEYS[6].pos);
-  controls.target.copy(CAM_KEYS[6].target);
-  controls.update();
+  frameInspectCameraAtHull();
 });
 
 // ---------------- Subsea Underwater Mode Toggle ----------------
