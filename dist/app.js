@@ -335,23 +335,21 @@ function tuneMaterial(mat, isAcrylic = false) {
   return { mat: glass, isAcrylic: true };
 }
 
-function getExplodeOffsetWorld(name, partCtrLocal, coreCtrLocal, modelRotation, fallbackIndex) {
-  // Move each CAD group away from the fixed acrylic hull in the model's 3D axes.
-  // The website maps source -Z upward, so invert only the Z component to send
-  // parts on that side downward on screen in the exploded view.
-  const radial = partCtrLocal.clone().sub(coreCtrLocal);
-  radial.z *= -1;
-  const direction = radial.clone();
-  if (direction.lengthSq() < 1e-6) {
-    // Only nearly central parts need a stable 3D fallback direction.
-    const angle = fallbackIndex * 2.399963229728653;
-    const y = ((fallbackIndex * 0.61803398875) % 1) * 1.2 - 0.6;
-    const ring = Math.sqrt(1 - y * y);
-    direction.set(Math.cos(angle) * ring, y, Math.sin(angle) * ring);
-    direction.z *= -1;
-  }
-  direction.applyQuaternion(modelRotation).normalize();
+function getExplodeOffsetWorld(name, worldCtr, coreCtr, screenRight, screenUp, fallbackIndex) {
+  const radial = worldCtr.clone().sub(coreCtr);
   const n = norm(name);
+  const movesSideways = n.includes('sidecoversharp') || n.startsWith('u2mini') || n.startsWith('cchannel');
+  const sideProjection = radial.dot(screenRight);
+  const verticalProjection = radial.dot(screenUp);
+  const sidewaysSign = Math.abs(sideProjection) > 0.015
+    ? Math.sign(sideProjection)
+    : (fallbackIndex % 2 === 0 ? -1 : 1);
+  const verticalSign = Math.abs(verticalProjection) > 0.015
+    ? Math.sign(verticalProjection)
+    : (fallbackIndex % 2 === 0 ? 1 : -1);
+  const direction = movesSideways
+    ? screenRight.clone().multiplyScalar(sidewaysSign)
+    : screenUp.clone().multiplyScalar(verticalSign);
 
   if (n.startsWith('tube')) {
     return { vec: direction.clone().multiplyScalar(0.30), delay: 0.05 };
@@ -472,9 +470,6 @@ fetch('assets/models/rov.glb.gz')
     const coreBounds = coreNode ? new THREE.Box3().setFromObject(coreNode) : new THREE.Box3();
     const coreCenter = coreBounds.isEmpty() ? assemblyCenter : coreBounds.getCenter(new THREE.Vector3());
     modelCoreCenter.copy(coreCenter);
-    const coreCenterLocal = rovRoot.worldToLocal(coreCenter.clone());
-    const modelRotation = rovRoot.getWorldQuaternion(new THREE.Quaternion());
-
     // Keep the acrylic pressure housing fixed and frame the explosion around it.
     if (coreNode) {
       const mechanicalTarget = coreCenter.clone().add(new THREE.Vector3(0.12, 0.42, 0.20));
@@ -487,6 +482,9 @@ fetch('assets/models/rov.glb.gz')
         CAM_KEYS[keyIndex].pos.copy(mechanicalTarget).add(mechanicalViews[i]);
       });
     }
+    const viewDirection = CAM_KEYS[3].target.clone().sub(CAM_KEYS[3].pos).normalize();
+    const screenRight = new THREE.Vector3().crossVectors(viewDirection, new THREE.Vector3(0, 1, 0)).normalize();
+    const screenUp = new THREE.Vector3().crossVectors(screenRight, viewDirection).normalize();
     const box = new THREE.Box3();
     const ctr = new THREE.Vector3();
 
@@ -507,8 +505,7 @@ fetch('assets/models/rov.glb.gz')
       // The acrylic pressure hull is the fixed datum for every other component.
       if (node === coreNode) return;
 
-      const partCenterLocal = rovRoot.worldToLocal(ctr.clone());
-      const spec = getExplodeOffsetWorld(nm, partCenterLocal, coreCenterLocal, modelRotation, nodeIndex);
+      const spec = getExplodeOffsetWorld(nm, ctr, coreCenter, screenRight, screenUp, nodeIndex);
       const origWorld = new THREE.Vector3();
       node.getWorldPosition(origWorld);
       const targetWorld = origWorld.clone().add(spec.vec);
