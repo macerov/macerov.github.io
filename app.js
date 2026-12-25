@@ -940,6 +940,7 @@ function setSubseaMode(enable) {
   }
 }
 btnEnvToggle?.addEventListener('click', () => setSubseaMode(!isSubsea));
+setSubseaMode(true);
 
 // Raycast part picking inside Inspect Mode
 const raycaster = new THREE.Raycaster();
