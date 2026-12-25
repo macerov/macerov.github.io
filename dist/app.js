@@ -337,34 +337,34 @@ function tuneMaterial(mat, isAcrylic = false) {
   return { mat: glass, isAcrylic: true };
 }
 
-function getExplodeOffsetWorld(name, worldCtr, assemblyCtr) {
-  const direction = worldCtr.clone().sub(assemblyCtr);
+function getExplodeOffsetWorld(name, worldCtr, coreCtr) {
+  const direction = worldCtr.clone().sub(coreCtr);
   if (direction.lengthSq() < 1e-8) direction.set(0, 1, 0);
   const n = norm(name);
   const sign = (value) => value < 0 ? -1 : 1;
 
   if (n.startsWith('tube')) {
-    return { vec: new THREE.Vector3(0, sign(worldCtr.y) * 0.16, 0), delay: 0.05 };
+    return { vec: new THREE.Vector3(0, sign(direction.y) * 0.18, 0), delay: 0.05 };
   }
   if (n.includes('lumenasm')) {
-    return { vec: new THREE.Vector3(sign(worldCtr.x) * 0.14, 0, 0), delay: 0.18 };
+    return { vec: new THREE.Vector3(sign(direction.x) * 0.16, 0, 0), delay: 0.18 };
   }
   if (n.startsWith('u2mini')) {
-    return { vec: direction.normalize().multiplyScalar(0.20), delay: 0.12 };
+    return { vec: direction.normalize().multiplyScalar(0.22), delay: 0.12 };
   }
   if (n.includes('elhousing')) {
-    return { vec: new THREE.Vector3(sign(worldCtr.x) * 0.16, 0, 0), delay: 0.24 };
+    return { vec: direction.normalize().multiplyScalar(0.16), delay: 0.24 };
   }
   if (n.startsWith('cchannel')) {
-    return { vec: direction.normalize().multiplyScalar(0.13), delay: 0.16 };
+    return { vec: direction.normalize().multiplyScalar(0.17), delay: 0.16 };
   }
   if (n.startsWith('clamp')) {
-    return { vec: direction.normalize().multiplyScalar(0.12), delay: 0.10 };
+    return { vec: direction.normalize().multiplyScalar(0.15), delay: 0.10 };
   }
   if (n.startsWith('holdermain')) {
-    return { vec: new THREE.Vector3(0, 0, sign(worldCtr.z) * 0.15), delay: 0.14 };
+    return { vec: new THREE.Vector3(0, 0, sign(direction.z) * 0.17), delay: 0.14 };
   }
-  return { vec: direction.normalize().multiplyScalar(0.13), delay: 0.10 };
+  return { vec: direction.normalize().multiplyScalar(0.16), delay: 0.10 };
 }
 
 const loader = new GLTFLoader();
@@ -452,6 +452,19 @@ fetch('assets/models/rov.glb.gz')
     const assemblyNodes = modelAssembly.children.length ? [...modelAssembly.children] : [modelAssembly];
     const assemblyBounds = new THREE.Box3().setFromObject(modelAssembly);
     const assemblyCenter = assemblyBounds.getCenter(new THREE.Vector3());
+    const coreNode = assemblyNodes.find((node) => norm(node.name).includes('elhousing')) || null;
+    const coreBounds = coreNode ? new THREE.Box3().setFromObject(coreNode) : new THREE.Box3();
+    const coreCenter = coreBounds.isEmpty() ? assemblyCenter : coreBounds.getCenter(new THREE.Vector3());
+
+    // Keep the acrylic pressure housing fixed and center the mechanical orbit on it.
+    if (coreNode && typeof CAM_KEYS !== 'undefined') {
+      [3, 4].forEach((keyIndex) => {
+        const shift = coreCenter.clone().sub(CAM_KEYS[keyIndex].target);
+        CAM_KEYS[keyIndex].pos.add(shift);
+        CAM_KEYS[keyIndex].target.copy(coreCenter);
+      });
+    }
+
     const box = new THREE.Box3();
     const ctr = new THREE.Vector3();
     const guideMat = new THREE.LineBasicMaterial({
@@ -475,7 +488,10 @@ fetch('assets/models/rov.glb.gz')
       if (nk.includes('4500orange')) calloutAnchors.battery = node;
       if (nk.includes('hallsensor')) calloutAnchors.sensor = node;
 
-      const spec = getExplodeOffsetWorld(nm, ctr, assemblyCenter);
+      // The acrylic pressure hull is the fixed datum for every other component.
+      if (node === coreNode) return;
+
+      const spec = getExplodeOffsetWorld(nm, ctr, coreCenter);
       const origWorld = new THREE.Vector3();
       node.getWorldPosition(origWorld);
       const targetWorld = origWorld.clone().add(spec.vec);
