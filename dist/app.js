@@ -337,34 +337,37 @@ function tuneMaterial(mat, isAcrylic = false) {
   return { mat: glass, isAcrylic: true };
 }
 
-function getExplodeOffsetWorld(name, worldCtr, coreCtr) {
+function getExplodeOffsetWorld(name, worldCtr, coreCtr, facingDir) {
   const direction = worldCtr.clone().sub(coreCtr);
   if (direction.lengthSq() < 1e-8) direction.set(0, 1, 0);
+  direction.normalize();
+  const trajectory = direction.clone().addScaledVector(facingDir, 0.42).normalize();
   const n = norm(name);
-  const sign = (value) => value < 0 ? -1 : 1;
 
   if (n.startsWith('tube')) {
-    return { vec: new THREE.Vector3(0, sign(direction.y) * 0.18, 0), delay: 0.05 };
+    const vertical = new THREE.Vector3(0, direction.y < 0 ? -1 : 1, 0)
+      .addScaledVector(facingDir, 0.35).normalize();
+    return { vec: vertical.multiplyScalar(0.27), delay: 0.05 };
   }
   if (n.includes('lumenasm')) {
-    return { vec: new THREE.Vector3(sign(direction.x) * 0.16, 0, 0), delay: 0.18 };
+    return { vec: trajectory.clone().multiplyScalar(0.24), delay: 0.18 };
   }
   if (n.startsWith('u2mini')) {
-    return { vec: direction.normalize().multiplyScalar(0.22), delay: 0.12 };
+    return { vec: trajectory.clone().multiplyScalar(0.32), delay: 0.12 };
   }
   if (n.includes('elhousing')) {
-    return { vec: direction.normalize().multiplyScalar(0.16), delay: 0.24 };
+    return { vec: trajectory.clone().multiplyScalar(0.24), delay: 0.24 };
   }
   if (n.startsWith('cchannel')) {
-    return { vec: direction.normalize().multiplyScalar(0.17), delay: 0.16 };
+    return { vec: trajectory.clone().multiplyScalar(0.28), delay: 0.16 };
   }
   if (n.startsWith('clamp')) {
-    return { vec: direction.normalize().multiplyScalar(0.15), delay: 0.10 };
+    return { vec: trajectory.clone().multiplyScalar(0.23), delay: 0.10 };
   }
   if (n.startsWith('holdermain')) {
-    return { vec: new THREE.Vector3(0, 0, sign(direction.z) * 0.17), delay: 0.14 };
+    return { vec: trajectory.clone().multiplyScalar(0.25), delay: 0.14 };
   }
-  return { vec: direction.normalize().multiplyScalar(0.16), delay: 0.10 };
+  return { vec: trajectory.multiplyScalar(0.24), delay: 0.10 };
 }
 
 const loader = new GLTFLoader();
@@ -456,13 +459,19 @@ fetch('assets/models/rov.glb.gz')
     const coreBounds = coreNode ? new THREE.Box3().setFromObject(coreNode) : new THREE.Box3();
     const coreCenter = coreBounds.isEmpty() ? assemblyCenter : coreBounds.getCenter(new THREE.Vector3());
 
-    // Keep the acrylic pressure housing fixed and center the mechanical orbit on it.
-    if (coreNode && typeof CAM_KEYS !== 'undefined') {
-      [3, 4].forEach((keyIndex) => {
-        const shift = coreCenter.clone().sub(CAM_KEYS[keyIndex].target);
-        CAM_KEYS[keyIndex].pos.add(shift);
-        CAM_KEYS[keyIndex].target.copy(coreCenter);
+    // Keep the acrylic pressure housing fixed and frame the explosion around it.
+    const facingDir = new THREE.Vector3(1, 0.38, -0.76).normalize();
+    if (coreNode) {
+      const mechanicalTarget = coreCenter.clone().add(new THREE.Vector3(0.12, -0.10, 0.20));
+      const mechanicalViews = [
+        new THREE.Vector3(1.06, 0.58, -0.96),
+        new THREE.Vector3(0.80, 0.62, -1.28),
+      ];
+      [3, 4].forEach((keyIndex, i) => {
+        CAM_KEYS[keyIndex].target.copy(mechanicalTarget);
+        CAM_KEYS[keyIndex].pos.copy(mechanicalTarget).add(mechanicalViews[i]);
       });
+      facingDir.copy(CAM_KEYS[3].pos).sub(coreCenter).normalize();
     }
 
     const box = new THREE.Box3();
@@ -491,7 +500,7 @@ fetch('assets/models/rov.glb.gz')
       // The acrylic pressure hull is the fixed datum for every other component.
       if (node === coreNode) return;
 
-      const spec = getExplodeOffsetWorld(nm, ctr, coreCenter);
+      const spec = getExplodeOffsetWorld(nm, ctr, coreCenter, facingDir);
       const origWorld = new THREE.Vector3();
       node.getWorldPosition(origWorld);
       const targetWorld = origWorld.clone().add(spec.vec);
@@ -626,9 +635,9 @@ const CAM_KEYS = [
   // 04 Propulsion: front 3/4 from the light end, with the ROV left of the copy.
   { pos: new THREE.Vector3(0.80, 0.41, -0.72), target: new THREE.Vector3(-0.20, -0.07, -0.24) },
   // 05 Mechanical Explode Start: place the assembly right of the feature copy.
-  { pos: new THREE.Vector3(1.06, 0.48, -0.76), target: new THREE.Vector3(0.12, -0.10, 0.20) },
+  { pos: new THREE.Vector3(1.18, 0.48, -0.76), target: new THREE.Vector3(0.12, -0.10, 0.20) },
   // 05 Mechanical Explode End: maintain the clear right-side composition on orbit.
-  { pos: new THREE.Vector3(-0.53, 0.48, -1.04), target: new THREE.Vector3(0.10, -0.08, -0.10) },
+  { pos: new THREE.Vector3(0.92, 0.52, -1.08), target: new THREE.Vector3(0.12, -0.10, 0.20) },
   // 06 Pressure Hull: keep the acrylic housing visible beside the left copy.
   { pos: new THREE.Vector3(0.79, 0.15, -0.48), target: new THREE.Vector3(0.06, -0.11, 0.15) },
   // 09 Interactive 3D Explorer prompt: centered showcase
