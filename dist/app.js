@@ -462,10 +462,10 @@ fetch('assets/models/rov.glb.gz')
     // Keep the acrylic pressure housing fixed and frame the explosion around it.
     const facingDir = new THREE.Vector3(1, 0.38, -0.76).normalize();
     if (coreNode) {
-      const mechanicalTarget = coreCenter.clone().add(new THREE.Vector3(0.12, 0.02, 0.20));
+      const mechanicalTarget = coreCenter.clone().add(new THREE.Vector3(0.12, 0.42, 0.20));
       const mechanicalViews = [
-        new THREE.Vector3(1.34, 0.62, -1.18),
-        new THREE.Vector3(1.22, 0.62, -1.30),
+        new THREE.Vector3(1.16, 0.54, -1.02),
+        new THREE.Vector3(1.06, 0.54, -1.13),
       ];
       [3, 4].forEach((keyIndex, i) => {
         CAM_KEYS[keyIndex].target.copy(mechanicalTarget);
@@ -635,9 +635,9 @@ const CAM_KEYS = [
   // 04 Propulsion: front 3/4 from the light end, with the ROV left of the copy.
   { pos: new THREE.Vector3(0.80, 0.41, -0.72), target: new THREE.Vector3(-0.20, -0.07, -0.24) },
   // 05 Mechanical Explode Start: place the assembly right of the feature copy.
-  { pos: new THREE.Vector3(1.46, 0.64, -0.98), target: new THREE.Vector3(0.12, 0.02, 0.20) },
+  { pos: new THREE.Vector3(1.28, 0.96, -0.82), target: new THREE.Vector3(0.12, 0.42, 0.20) },
   // 05 Mechanical Explode End: maintain the clear right-side composition on orbit.
-  { pos: new THREE.Vector3(1.34, 0.64, -1.10), target: new THREE.Vector3(0.12, 0.02, 0.20) },
+  { pos: new THREE.Vector3(1.18, 0.96, -0.93), target: new THREE.Vector3(0.12, 0.42, 0.20) },
   // 06 Pressure Hull: keep the acrylic housing visible beside the left copy.
   { pos: new THREE.Vector3(0.79, 0.15, -0.48), target: new THREE.Vector3(0.06, -0.11, 0.15) },
   // 09 Interactive 3D Explorer prompt: centered showcase
