@@ -430,47 +430,24 @@ function getExplodeOffsetWorld(name, worldCtr) {
   const sy = worldCtr.y >= 0 ? 1 : -1;
   const sz = worldCtr.z >= 0 ? 1 : -1;
 
-  // Inner EL_HOUSING parts
-  if (n.includes('endcap3mm')) return { vec: new THREE.Vector3(0.20, 0, 0), delay: 0.08 };
-  if (n.includes('endcap241126')) return { vec: new THREE.Vector3(-0.20, 0, 0), delay: 0.08 };
-  if (n.includes('4500orange')) return { vec: new THREE.Vector3(-0.02, -0.095, 0), delay: 0.28 };
-  if (n.includes('hallsensor')) return { vec: new THREE.Vector3(-0.03, 0.115, 0), delay: 0.30 };
-  if (n.includes('component13')) return { vec: new THREE.Vector3(0, 0.055, 0), delay: 0.24 };
-  if (n.startsWith('plate')) return { vec: new THREE.Vector3(0.035, -0.035, 0), delay: 0.20 };
-
-  // Outer armor & frame
-  if (n.includes('sidecoversharp')) {
-    return { vec: new THREE.Vector3(sx * 0.175, 0.0, sz * 0.175), delay: 0.0 };
-  }
-  if (n.startsWith('u2mini')) {
-    if (Math.abs(worldCtr.x) > 0.12) {
-      // Corner horizontal thrusters
-      return { vec: new THREE.Vector3(sx * 0.125, 0.015 * sy, sz * 0.125), delay: 0.05 };
-    }
-    // Inner vertical heave thrusters
-    return { vec: new THREE.Vector3(sx * 0.045, -0.095, sz * 0.115), delay: 0.12 };
-  }
-  if (n.startsWith('arm')) {
-    return { vec: new THREE.Vector3(0, sy * 0.145, sz * 0.065), delay: 0.04 };
-  }
-  if (n.startsWith('holdermain')) {
-    return { vec: new THREE.Vector3(worldCtr.x * 0.22, sy * 0.13, 0), delay: 0.14 };
-  }
-  if (n.startsWith('component18')) {
-    return { vec: new THREE.Vector3(worldCtr.x * 0.32, 0.04, 0), delay: 0.22 };
-  }
-  if (n.startsWith('cchannel')) {
-    return { vec: new THREE.Vector3(sx * 0.05, 0.035, sz * 0.095), delay: 0.16 };
-  }
-  if (n.includes('component72')) {
-    return { vec: new THREE.Vector3(-0.02, 0.185, 0), delay: 0.10 };
-  }
-  if (n.includes('01168')) {
-    return { vec: new THREE.Vector3(-0.02, 0.145, 0), delay: 0.14 };
-  }
-  if (n.includes('screw') || n.startsWith('nut')) {
-    return { vec: new THREE.Vector3(sx * 0.08, sy * 0.175, sz * 0.08), delay: 0.02 };
-  }
+  // Modest offsets tuned for the final assembly. The older offsets pulled
+  // arms and end caps far away from the vehicle in the scroll-driven view.
+  if (n.includes('endcap3mm')) return { vec: new THREE.Vector3(sx * 0.055, 0, 0), delay: 0.08 };
+  if (n.includes('endcap241126')) return { vec: new THREE.Vector3(sx * 0.055, 0, 0), delay: 0.08 };
+  if (n.includes('4500orange')) return { vec: new THREE.Vector3(0, -0.045, 0), delay: 0.24 };
+  if (n.includes('hallsensor')) return { vec: new THREE.Vector3(0, 0.045, 0), delay: 0.28 };
+  if (n.includes('component13')) return { vec: new THREE.Vector3(0, 0.035, 0), delay: 0.20 };
+  if (n.startsWith('plate')) return { vec: new THREE.Vector3(0, -0.025, 0), delay: 0.18 };
+  if (n.includes('sidecoversharp')) return { vec: new THREE.Vector3(sx * 0.06, 0, sz * 0.06), delay: 0.02 };
+  if (n.startsWith('u2mini')) return { vec: new THREE.Vector3(sx * 0.045, sy * 0.025, sz * 0.045), delay: 0.06 };
+  if (n.startsWith('arm')) return { vec: new THREE.Vector3(0, sy * 0.055, sz * 0.025), delay: 0.04 };
+  if (n.startsWith('holdermain')) return { vec: new THREE.Vector3(sx * 0.045, sy * 0.04, 0), delay: 0.12 };
+  if (n.startsWith('component18')) return { vec: new THREE.Vector3(sx * 0.045, 0.02, 0), delay: 0.18 };
+  if (n.startsWith('cchannel')) return { vec: new THREE.Vector3(sx * 0.025, 0.02, sz * 0.035), delay: 0.14 };
+  if (n.startsWith('clamp')) return { vec: new THREE.Vector3(sx * 0.025, sy * 0.02, sz * 0.025), delay: 0.10 };
+  if (n.includes('component72')) return { vec: new THREE.Vector3(0, 0.05, 0), delay: 0.10 };
+  if (n.includes('01168')) return { vec: new THREE.Vector3(0, 0.04, 0), delay: 0.12 };
+  if (n.includes('screw') || n.startsWith('nut')) return { vec: new THREE.Vector3(sx * 0.025, sy * 0.03, sz * 0.025), delay: 0.02 };
   return null;
 }
 
