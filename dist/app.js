@@ -488,12 +488,60 @@ loader.load(
     rovRoot.scale.setScalar(0.72);
     rovPivot.add(rovRoot);
 
+    const addViewerPart = (mesh, label, isAcrylic = false) => {
+      mesh.name = label;
+      mesh.userData.viewerAdded = true;
+      mesh.traverse((part) => {
+        if (!part.isMesh) return;
+        part.userData.viewerAdded = true;
+        meshMeta.set(part.uuid, {
+          mesh: part,
+          origColor: part.material.color.clone(),
+          origOpacity: part.material.opacity,
+          origTransparent: part.material.transparent,
+          origDepthWrite: part.material.depthWrite,
+          isAcrylic,
+          isOuter: false,
+          label,
+        });
+        pickableMeshes.push(part);
+      });
+      rovRoot.add(mesh);
+    };
+
+    // This STEP export omits the central acrylic cylinder. Recreate its known
+    // 280 x 100 mm envelope so the end caps enclose a visible hull again.
+    const hullMaterial = new THREE.MeshPhysicalMaterial({
+      color: 0x9fb4c0,
+      metalness: 0.02,
+      roughness: 0.12,
+      clearcoat: 1,
+      clearcoatRoughness: 0.08,
+      transparent: true,
+      opacity: 0.42,
+      depthWrite: false,
+      side: THREE.DoubleSide,
+    });
+    const hull = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.28, 48, 1, true), hullMaterial);
+    hull.rotation.z = Math.PI / 2; // source hull axis is X; viewer rotation maps it along Z
+    hull.renderOrder = 9;
+    addViewerPart(hull, 'Main Acrylic Hull', true);
+
+    // Add the four separate red buoyancy-tube clamps visible in the final design.
+    const clampMaterial = new THREE.MeshStandardMaterial({ color: 0x941a20, metalness: 0.42, roughness: 0.3 });
+    for (const sx of [-1, 1]) for (const sy of [-1, 1]) {
+      const clamp = new THREE.Mesh(new THREE.TorusGeometry(0.035, 0.0045, 10, 32), clampMaterial.clone());
+      clamp.position.set(sx * 0.052, sy * 0.073, sx * 0.084);
+      clamp.rotation.y = Math.PI / 2;
+      addViewerPart(clamp, `Buoyancy Tube Clamp ${sx > 0 ? 'R' : 'L'}${sy > 0 ? 'F' : 'A'}`);
+    }
+
     // Upgrade materials once per shared material name
     const matCache = new Map();
     const outerKeywords = ['sidecover', 'arm', 'holdermain', 'cchannel', 'component18', 'component72'];
 
     rovRoot.traverse((obj) => {
-      if (!obj.isMesh) return;
+      if (!obj.isMesh || obj.userData.viewerAdded) return;
       const orig = obj.material;
       const key = orig.name || orig.uuid;
       let tuned = matCache.get(key);
@@ -555,6 +603,49 @@ loader.load(
 
     // Update matrices before measuring world centroids
     rovPivot.updateMatrixWorld(true);
+
+    // The optimized export batches each thruster assembly. Add lightweight
+    // three-blade spinners at the eight duct faces so the existing thrust
+    // preview controls still have a visible moving propeller.
+    const spinnerMat = new THREE.MeshStandardMaterial({
+      color: 0xaeb8c2, metalness: 0.62, roughness: 0.28, side: THREE.DoubleSide,
+    });
+    const bladeShape = new THREE.Shape();
+    bladeShape.moveTo(0.004, 0.004);
+    bladeShape.quadraticCurveTo(0.014, 0.008, 0.032, 0.021);
+    bladeShape.quadraticCurveTo(0.027, 0.006, 0.010, -0.002);
+    bladeShape.lineTo(0.004, 0.004);
+    const bladeGeo = new THREE.ShapeGeometry(bladeShape, 8);
+    const thrusterGroups = [];
+    rovRoot.traverse((obj) => {
+      if (!obj.isGroup || !norm(obj.name).startsWith('u2mini')) return;
+      if (norm(obj.name).includes('mirror2mirror')) return;
+      thrusterGroups.push(obj);
+    });
+    thrusterGroups.forEach((thruster, index) => {
+      const tb = new THREE.Box3().setFromObject(thruster);
+      if (tb.isEmpty()) return;
+      const worldCenter = tb.getCenter(new THREE.Vector3());
+      const center = rovRoot.worldToLocal(worldCenter.clone());
+      const isVertical = Math.abs(center.x) < 0.12;
+      const axis = isVertical
+        ? new THREE.Vector3(0, 0, 1)
+        : new THREE.Vector3(Math.sign(center.x) || 1, 0, Math.sign(center.y) || 1).normalize();
+      const spinner = new THREE.Group();
+      spinner.name = `Thruster Spinner ${index + 1}`;
+      spinner.position.copy(center).addScaledVector(axis, 0.041);
+      spinner.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), axis);
+      const hub = new THREE.Mesh(new THREE.CylinderGeometry(0.006, 0.006, 0.012, 16), spinnerMat);
+      hub.rotation.x = Math.PI / 2;
+      spinner.add(hub);
+      for (let blade = 0; blade < 3; blade++) {
+        const prop = new THREE.Mesh(bladeGeo, spinnerMat);
+        prop.rotation.z = blade * (Math.PI * 2 / 3);
+        spinner.add(prop);
+      }
+      addViewerPart(spinner, spinner.name);
+      thrusterRigs.push({ propPivot: spinner, omega: 0, isVertical, isNegSide: center.x < 0 });
+    });
 
     // Collect top-level parts + EL_HOUSING children for clean engineering disassembly
     const assemblyNodes = [];
@@ -1457,15 +1548,17 @@ function tick(now) {
 
       const targetOmega = power * 28.0 * dir;
       r.omega = lerp(r.omega, targetOmega, 1 - Math.pow(0.08, dt));
-      if (Math.abs(r.omega) > 0.02) {
+      if (r.propPivot && Math.abs(r.omega) > 0.02) {
         r.propPivot.rotation.z += r.omega * dt;
       }
 
       const normSpd = Math.min(1, Math.abs(r.omega) / 26.0);
       // Motion-blur disc fades in subtly only as RPM ramps up
       const blurOp = normSpd > 0.14 ? normSpd * 0.28 : 0;
-      r.blurMat.opacity = blurOp;
-      r.blurDisc.visible = blurOp > 0.01;
+      if (r.blurMat && r.blurDisc) {
+        r.blurMat.opacity = blurOp;
+        r.blurDisc.visible = blurOp > 0.01;
+      }
 
       if (r.wakeGroup && r.wakeMat) {
         const wakeOp = normSpd > 0.1 ? normSpd * (isSubsea ? 0.36 : 0.22) : 0;
