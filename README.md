@@ -1,55 +1,64 @@
-# MACEROV · Interactive Development Journey
+# MACE ROV — Beyond the Surface
 
-Public showcase webpage for the MACEROV underwater robot (ROV/AUV) project. The page
-walks through the vehicle's development journey as a scroll-driven 3D experience: the
-hero and glance sections introduce the craft, then specs, propulsion, core, exploded-view,
-and inspection sections reveal it stage by stage, alongside an evolution timeline
-(v1–v4) showing how the design matured.
+The MACE Robotics autonomous underwater vehicle showcase. The site presents the vehicle, its engineering systems, development status, and interactive 3D model.
 
-The 3D model is a single GLB asset rendered in real time; no build step or bundler is
-required to run or publish the site.
+## Final model component naming
+
+Names below are the short public-facing labels for the final model. Counts are based on the team's visual confirmation; hidden hardware and exact CAD object names should be checked against the final assembly.
+
+| Short name | Component | Quantity |
+|---|---|---:|
+| Buoy Tubes | Buoyancy tubes above the core hull | 4 |
+| Core Hull | Central pressure enclosure | 1 |
+| Viewport | Forward circular viewing port | 1 |
+| Rear Cap | Rear hull closure | 1 |
+| AUV Lights | Forward-facing lights | 2 |
+| Corner Thrusters | Horizontal corner propulsion units | 4 |
+| Thruster Guards | Protective corner housings | 4 |
+| Lift Thrusters | Vertical propulsion units | 4 |
+| Top Frame | Upper structural plate | 1 |
+| Base Frame | Lower structural plate | 1 |
+| Cross-Braces | Frame supports between structural plates | Several |
+| Hull Clamps | Rings securing the hull to the frame | Several |
+| Thruster Mounts | Brackets securing propulsion units | Several |
+| Electronics Tray | Internal component mounting structure | 1 |
+| Fasteners | Screws, nuts, and assembly hardware | Several |
+
+## Updating the 3D model
+
+The viewer loads `assets/models/rov.glb`. When a replacement GLB is available:
+
+1. Keep a backup of the current model.
+2. Replace `assets/models/rov.glb` with the final exported file.
+3. Copy the same file to `dist/assets/models/rov.glb`.
+4. Preview locally and confirm orientation, scale, colors, component visibility, and viewer interactions.
+5. Publish the updated `dist/` files.
+
+The source STEP file is useful for CAD editing, but the browser viewer needs a GLB. Avoid changing the GLB filename unless `app.js` is updated too.
 
 ## Tech
 
-- [three.js](https://threejs.org/) (vendored ES modules, loaded via an import map)
-- [Lenis](https://github.com/studio-freight/lenis) for smooth scrolling (vendored)
-- Vanilla HTML/CSS/JS, Google Fonts (Inter, Space Grotesk, IBM Plex Mono)
-
-## Repository layout
-
-```
-index.html      page structure and sections
-styles.css      all styling and responsive layout
-app.js          three.js scene, scroll choreography, section interactions
-assets/         textures, evolution timeline images (webp), rov.glb model
-vendor/         three.js modules and lenis.min.js
-dist/           ready-to-publish copy of the site (deployed as-is)
-serve.py        local preview server with correct MIME types
-```
+- Three.js, vendored ES modules loaded with an import map
+- Lenis for smooth scrolling
+- Vanilla HTML, CSS, and JavaScript
+- Google Fonts: Inter, Space Grotesk, IBM Plex Mono
 
 ## Run locally
 
-Python 3 required.
+Python 3 is required:
 
-```
+```powershell
 python serve.py
 ```
 
-Open http://127.0.0.1:8080/ in a browser. The server sets the MIME types that ES
-modules, GLB models, and WebP images need, so it is the recommended way to preview
-locally instead of opening `index.html` directly from disk.
+Open <http://127.0.0.1:8080/>. The local server supplies the MIME types needed for ES modules, GLB, and WebP assets.
 
-## Deployment
+## Project files
 
-The site is static. The published copy lives on the `gh-pages` branch (contents of
-`dist/` at the branch root), and GitHub Pages serves it from there. Any static host
-(Netlify, Cloudflare Pages) works equally well; `dist/_headers` contains caching and
-MIME header rules for those hosts.
+- `index.html` — page content and sections
+- `styles.css` — responsive design and visual theme
+- `app.js` — Three.js scene, scroll choreography, and interactions
+- `content.js` — component information and design evolution content
+- `assets/models/rov.glb` — model currently used by the viewer
+- `dist/` — publishable static site copy
 
-After changing files in the working tree, refresh `dist/` to match, then republish the
-`gh-pages` branch with the updated `dist/` contents.
-
-## Credits
-
-Built for the MACEROV team. CAD geometry exported from the team's STEP model
-(`ROV_MAN_METAL_SHARP.step`, not stored in this repository because of its size).

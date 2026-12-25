@@ -3,14 +3,14 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>MACE ROV · Autonomous Underwater Vehicle</title>
+  <title>MACE ROV · Beyond the Surface</title>
   <meta name="description" content="MACE ROV — An autonomous underwater vehicle being developed by the MACE Robotics team for mission-based underwater operation and the SAUVC competition.">
   <meta name="theme-color" content="#060b12">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23060b12'/%3E%3Cpath d='M6 16h20M10 10h12v12H10z' fill='none' stroke='%2338bdf8' stroke-width='2.2'/%3E%3Ccircle cx='16' cy='16' r='3' fill='%23e11d48'/%3E%3C/svg%3E">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css?v=8">
+  <link rel="stylesheet" href="styles.css?v=9">
   <script type="importmap">
     {
       "imports": {
@@ -704,18 +704,16 @@
 
         <div class="spec-panel" role="tabpanel" id="panel-bom" aria-labelledby="tab-bom" hidden>
           <div class="bom-grid">
-            <div class="bom-item"><div class="bom-item__group">Core Vessel</div><div class="bom-item__name">EL_HOUSING</div><div class="bom-item__count">1 sub-assembly · 7 children</div></div>
-            <div class="bom-item"><div class="bom-item__group">Endcaps</div><div class="bom-item__name">endcap_3mm / endcap_24_11_26</div><div class="bom-item__count">2 sealed caps</div></div>
-            <div class="bom-item"><div class="bom-item__group">Internal Pack</div><div class="bom-item__name">4500_orange &amp; plate</div><div class="bom-item__count">155 mm pack · 220 mm sled</div></div>
-            <div class="bom-item"><div class="bom-item__group">Sensing</div><div class="bom-item__name">Hall Sensor v1</div><div class="bom-item__count">1 module inside vessel</div></div>
-            <div class="bom-item"><div class="bom-item__group">Frame Guards</div><div class="bom-item__name">SIDE_COVER_SHARP</div><div class="bom-item__count">4 corner thruster guards</div></div>
-            <div class="bom-item"><div class="bom-item__group">Frame Rings</div><div class="bom-item__name">HOLDER_MAIN</div><div class="bom-item__count">6 rings (3 upper · 3 lower)</div></div>
-            <div class="bom-item"><div class="bom-item__group">Hull Collars</div><div class="bom-item__name">Component18</div><div class="bom-item__count">3 clamps at x = −115, 0, +115</div></div>
-            <div class="bom-item"><div class="bom-item__group">Arm Plates</div><div class="bom-item__name">arm (mirrors)</div><div class="bom-item__count">4 plates · 408.5 mm span</div></div>
-            <div class="bom-item"><div class="bom-item__group">Cross Struts</div><div class="bom-item__name">C_CHANNEL</div><div class="bom-item__count">Full 4-corner symmetry applied in viewer</div></div>
-            <div class="bom-item"><div class="bom-item__group">Propulsion</div><div class="bom-item__name">U2_Mini / U2_Mini_V2</div><div class="bom-item__count">8 pods · 3-blade spinning props</div></div>
-            <div class="bom-item"><div class="bom-item__group">Top Module</div><div class="bom-item__name">Component72 &amp; mount</div><div class="bom-item__count">2 dorsal components</div></div>
-            <div class="bom-item"><div class="bom-item__group">Fasteners</div><div class="bom-item__name">DIN 912 M3 &amp; nuts</div><div class="bom-item__count">11 screws · 3 nuts</div></div>
+            <div class="bom-item"><div class="bom-item__group">Buoyancy</div><div class="bom-item__name">Buoy Tubes</div><div class="bom-item__count">4 tubes mounted above the core hull</div></div>
+            <div class="bom-item"><div class="bom-item__group">Pressure Vessel</div><div class="bom-item__name">Core Hull</div><div class="bom-item__count">Central sealed electronics enclosure</div></div>
+            <div class="bom-item"><div class="bom-item__group">Forward Optics</div><div class="bom-item__name">Viewport</div><div class="bom-item__count">Forward circular viewing port</div></div>
+            <div class="bom-item"><div class="bom-item__group">Lighting</div><div class="bom-item__name">AUV Lights</div><div class="bom-item__count">2 forward-facing lights</div></div>
+            <div class="bom-item"><div class="bom-item__group">Propulsion</div><div class="bom-item__name">Corner Thrusters</div><div class="bom-item__count">4 horizontal units with guards</div></div>
+            <div class="bom-item"><div class="bom-item__group">Propulsion</div><div class="bom-item__name">Lift Thrusters</div><div class="bom-item__count">4 vertical units</div></div>
+            <div class="bom-item"><div class="bom-item__group">Structure</div><div class="bom-item__name">Top Frame &amp; Base Frame</div><div class="bom-item__count">Upper and lower structural plates</div></div>
+            <div class="bom-item"><div class="bom-item__group">Structure</div><div class="bom-item__name">Cross-Braces &amp; Hull Clamps</div><div class="bom-item__count">Frame supports and hull mounting rings</div></div>
+            <div class="bom-item"><div class="bom-item__group">Internal Mounting</div><div class="bom-item__name">Electronics Tray</div><div class="bom-item__count">Internal component mounting structure</div></div>
+            <div class="bom-item"><div class="bom-item__group">Assembly</div><div class="bom-item__name">Thruster Mounts &amp; Fasteners</div><div class="bom-item__count">Mounting brackets and hardware</div></div>
           </div>
         </div>
 
