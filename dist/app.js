@@ -112,14 +112,14 @@ const scene = new THREE.Scene();
 scene.fog = new THREE.Fog(0x060b12, 2.2, 5.4);
 
 const camera = new THREE.PerspectiveCamera(window.innerWidth < 720 ? 44 : 38, window.innerWidth / window.innerHeight, 0.01, 20);
-camera.position.set(0.72, 0.78, -0.78);
+camera.position.set(0.96, 0.70, -0.54);
 
 const controls = new OrbitControls(camera, canvas);
 controls.enableDamping = true;
 controls.dampingFactor = 0.065;
 controls.minDistance = 0.22;
 controls.maxDistance = 2.6;
-controls.target.set(-0.08, -0.05, 0);
+controls.target.set(0.13, -0.10, 0.26);
 controls.enabled = false;
 controls.autoRotate = true;
 controls.autoRotateSpeed = 0.85;
@@ -603,18 +603,18 @@ function applyMaterialMode(mode, coreFade = 0) {
 
 // ---------------- Scroll Choreography (Asymmetric Split Framing) ----------------
 const CAM_KEYS = [
-  // 01 Hero: ROV framed cleanly right-of-center leaving left open for headline
-  { pos: new THREE.Vector3(0.72, 0.78, -0.78), target: new THREE.Vector3(-0.11, -0.02, 0.02) },
-  // 03 At a Glance: elevated architectural top-3/4, bottom clear for glance strip
-  { pos: new THREE.Vector3(0.06, 0.92, -0.44), target: new THREE.Vector3(0.0, -0.08, 0.0) },
-  // 04 Propulsion: crisp low 3/4 view highlighting thrusters while copy sits right
-  { pos: new THREE.Vector3(0.46, 0.43, -0.62), target: new THREE.Vector3(0.18, -0.01, -0.08) },
-  // 05 Mechanical Explode Start
-  { pos: new THREE.Vector3(0.86, 0.56, -0.96), target: new THREE.Vector3(-0.08, -0.02, 0.0) },
-  // 05 Mechanical Explode End
-  { pos: new THREE.Vector3(-0.68, 0.56, -0.94), target: new THREE.Vector3(-0.05, 0.0, 0.0) },
-  // 06 Pressure Hull: clear acrylic tube focus on right while copy sits left
-  { pos: new THREE.Vector3(0.44, 0.18, -0.44), target: new THREE.Vector3(-0.09, -0.01, 0.02) },
+  // 01 Hero: keep the vehicle clear of the headline on the left.
+  { pos: new THREE.Vector3(0.96, 0.70, -0.54), target: new THREE.Vector3(0.13, -0.10, 0.26) },
+  // 03 At a Glance: lift and scale back the top view above the specification strip.
+  { pos: new THREE.Vector3(0.246, 0.96, -0.454), target: new THREE.Vector3(0.18, -0.14, 0.03) },
+  // 04 Propulsion: keep the ROV left of the copy while showing the thrusters.
+  { pos: new THREE.Vector3(0.17, 0.58, -1.08), target: new THREE.Vector3(-0.24, -0.07, -0.29) },
+  // 05 Mechanical Explode Start: place the assembly right of the feature copy.
+  { pos: new THREE.Vector3(1.06, 0.48, -0.76), target: new THREE.Vector3(0.12, -0.10, 0.20) },
+  // 05 Mechanical Explode End: maintain the clear right-side composition on orbit.
+  { pos: new THREE.Vector3(-0.53, 0.48, -1.04), target: new THREE.Vector3(0.10, -0.08, -0.10) },
+  // 06 Pressure Hull: keep the acrylic housing visible beside the left copy.
+  { pos: new THREE.Vector3(0.79, 0.15, -0.48), target: new THREE.Vector3(0.06, -0.11, 0.15) },
   // 09 Interactive 3D Explorer prompt: centered showcase
   { pos: new THREE.Vector3(0.68, 0.72, -0.76), target: new THREE.Vector3(0.0, -0.07, 0.0) },
 ];
@@ -875,8 +875,8 @@ btnAutoRotate.addEventListener('click', () => {
 });
 
 btnResetCam.addEventListener('click', () => {
-  camera.position.set(0.68, 0.72, -0.76);
-  controls.target.set(0, -0.01, 0);
+  camera.position.copy(CAM_KEYS[6].pos);
+  controls.target.copy(CAM_KEYS[6].target);
   controls.update();
 });
 
