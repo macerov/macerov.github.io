@@ -337,34 +337,40 @@ function tuneMaterial(mat, isAcrylic = false) {
   return { mat: glass, isAcrylic: true };
 }
 
-function getExplodeOffsetWorld(name, worldCtr, coreCtr) {
-  const direction = worldCtr.clone().sub(coreCtr);
-  if (direction.lengthSq() < 1e-8) direction.set(1, 0, 0);
+function getExplodeOffsetWorld(name, worldCtr, coreCtr, screenRight, screenUp, fallbackIndex) {
+  const radial = worldCtr.clone().sub(coreCtr);
+  const direction = screenRight.clone().multiplyScalar(radial.dot(screenRight))
+    .addScaledVector(screenUp, radial.dot(screenUp));
+  if (direction.lengthSq() < 1e-6) {
+    const angle = fallbackIndex * 2.399963229728653;
+    direction.copy(screenRight).multiplyScalar(Math.cos(angle))
+      .addScaledVector(screenUp, Math.sin(angle));
+  }
   direction.normalize();
   const n = norm(name);
 
   if (n.startsWith('tube')) {
-    return { vec: direction.clone().multiplyScalar(0.24), delay: 0.05 };
+    return { vec: direction.clone().multiplyScalar(0.34), delay: 0.05 };
   }
   if (n.includes('lumenasm')) {
-    return { vec: direction.clone().multiplyScalar(0.20), delay: 0.18 };
+    return { vec: direction.clone().multiplyScalar(0.28), delay: 0.18 };
   }
   if (n.startsWith('u2mini')) {
-    return { vec: direction.clone().multiplyScalar(0.24), delay: 0.12 };
+    return { vec: direction.clone().multiplyScalar(0.34), delay: 0.12 };
   }
   if (n.includes('elhousing')) {
-    return { vec: direction.clone().multiplyScalar(0.18), delay: 0.24 };
+    return { vec: direction.clone().multiplyScalar(0.28), delay: 0.24 };
   }
   if (n.startsWith('cchannel')) {
-    return { vec: direction.clone().multiplyScalar(0.18), delay: 0.16 };
+    return { vec: direction.clone().multiplyScalar(0.28), delay: 0.16 };
   }
   if (n.startsWith('clamp')) {
-    return { vec: direction.clone().multiplyScalar(0.16), delay: 0.10 };
+    return { vec: direction.clone().multiplyScalar(0.26), delay: 0.10 };
   }
   if (n.startsWith('holdermain')) {
-    return { vec: direction.clone().multiplyScalar(0.18), delay: 0.14 };
+    return { vec: direction.clone().multiplyScalar(0.28), delay: 0.14 };
   }
-  return { vec: direction.multiplyScalar(0.18), delay: 0.10 };
+  return { vec: direction.multiplyScalar(0.25), delay: 0.10 };
 }
 
 const loader = new GLTFLoader();
@@ -468,6 +474,9 @@ fetch('assets/models/rov.glb.gz')
         CAM_KEYS[keyIndex].pos.copy(mechanicalTarget).add(mechanicalViews[i]);
       });
     }
+    const viewDirection = CAM_KEYS[3].target.clone().sub(CAM_KEYS[3].pos).normalize();
+    const screenRight = new THREE.Vector3().crossVectors(viewDirection, new THREE.Vector3(0, 1, 0)).normalize();
+    const screenUp = new THREE.Vector3().crossVectors(screenRight, viewDirection).normalize();
 
     const box = new THREE.Box3();
     const ctr = new THREE.Vector3();
@@ -478,7 +487,7 @@ fetch('assets/models/rov.glb.gz')
       depthWrite: false,
     });
 
-    assemblyNodes.forEach((node) => {
+    assemblyNodes.forEach((node, nodeIndex) => {
       const nm = node.name || '';
       const nk = norm(nm);
       box.setFromObject(node);
@@ -495,7 +504,7 @@ fetch('assets/models/rov.glb.gz')
       // The acrylic pressure hull is the fixed datum for every other component.
       if (node === coreNode) return;
 
-      const spec = getExplodeOffsetWorld(nm, ctr, coreCenter);
+      const spec = getExplodeOffsetWorld(nm, ctr, coreCenter, screenRight, screenUp, nodeIndex);
       const origWorld = new THREE.Vector3();
       node.getWorldPosition(origWorld);
       const targetWorld = origWorld.clone().add(spec.vec);
