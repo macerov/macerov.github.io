@@ -350,26 +350,22 @@ function tuneMaterial(mat) {
   const nm = (mat.name || '').toLowerCase();
   const c = mat.color ? mat.color.clone() : new THREE.Color(0.62, 0.64, 0.66);
 
-  // Acrylic clear (mat_1) — crisp neutral optical glass (no red/pink tint)
+  // New final export: mat_1 is the dark thruster housing material, not acrylic.
   if (nm === 'mat_1') {
-    const phys = new THREE.MeshPhysicalMaterial({
+    return {
+      mat: new THREE.MeshStandardMaterial({
       name: mat.name,
-      color: new THREE.Color(0xdce6f0),
-      metalness: 0.04,
-      roughness: 0.06,
-      clearcoat: 1.0,
-      clearcoatRoughness: 0.05,
-      envMapIntensity: 0.88,
-      transparent: true,
-      opacity: 0.17,
-      depthWrite: false,
-      side: THREE.DoubleSide,
-    });
-    return { mat: phys, isAcrylic: true };
+      color: new THREE.Color(0x1d1f24),
+      metalness: 0.54,
+      roughness: 0.34,
+      envMapIntensity: 0.98,
+      }),
+      isAcrylic: false,
+    };
   }
 
-  // Frame, guards & clamp rings (mat_3) — clean anodized crimson (true dark red)
-  if (nm === 'mat_3') {
+  // New final export: mat_2 is the red frame material.
+  if (nm === 'mat_2') {
     return {
       mat: new THREE.MeshStandardMaterial({
         name: mat.name,
@@ -410,8 +406,8 @@ function tuneMaterial(mat) {
     };
   }
 
-  // C-channel aluminum struts (mat_8) — clean brushed gunmetal silver (no warm tint)
-  if (nm === 'mat_8') {
+  // New final export: mat_3 is the neutral structural metal.
+  if (nm === 'mat_3') {
     return {
       mat: new THREE.MeshStandardMaterial({
         name: mat.name,
@@ -528,6 +524,26 @@ loader.load(
       while (p && p !== rovRoot) {
         ancestorNames.push(p.name || '');
         p = p.parent;
+      }
+      // In the final STEP export the acrylic shell is unnamed and carries
+      // mat_5 under EL_HOUSING. Keep lamp lenses elsewhere fully opaque.
+      const acrylicShell = key.toLowerCase() === 'mat_5' && ancestorNames.some((nm) => norm(nm).includes('elhousing'));
+      if (acrylicShell) {
+        tuned = {
+          mat: new THREE.MeshPhysicalMaterial({
+            name: 'Acrylic Hull',
+            color: new THREE.Color(0xdce6f0),
+            metalness: 0.02,
+            roughness: 0.08,
+            clearcoat: 1,
+            clearcoatRoughness: 0.05,
+            transparent: true,
+            opacity: 0.2,
+            depthWrite: false,
+            side: THREE.DoubleSide,
+          }),
+          isAcrylic: true,
+        };
       }
       const isOuter = ancestorNames.some((nm) => {
         const k = norm(nm);
