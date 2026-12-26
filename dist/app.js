@@ -657,10 +657,12 @@ const BROLL_SHOTS = [
   new THREE.Vector3(0.3, -1.3, -0.95),    // underside
   new THREE.Vector3(1.28, 0.15, 0.8),     // low opposite three-quarter
 ];
-const BROLL_HOLD_MS = 3200;
-const BROLL_MOVE_MS = 850;
+const BROLL_SHOT_RADII = BROLL_SHOTS.map((shot) => shot.length());
+const BROLL_HOLD_MS = 3000;
+const BROLL_MOVE_MS = 1400;
 const BROLL_SHOT_MS = BROLL_HOLD_MS + BROLL_MOVE_MS;
 const brollCameraOffset = new THREE.Vector3();
+const brollNextDirection = new THREE.Vector3();
 const brollCameraTarget = new THREE.Vector3();
 const brollCameraDestination = new THREE.Vector3();
 const brollWorldUp = new THREE.Vector3(0, 1, 0);
@@ -1184,12 +1186,21 @@ function tick(now) {
     const shotTime = elapsed - shotIndex * BROLL_SHOT_MS;
     const nextShot = (shotIndex + 1) % BROLL_SHOTS.length;
     const move = smoothstep(0, 1, clamp((shotTime - BROLL_HOLD_MS) / BROLL_MOVE_MS, 0, 1));
-    brollCameraOffset.copy(BROLL_SHOTS[shotIndex]).lerp(BROLL_SHOTS[nextShot], move);
-    const drift = reduceMotion ? 0 : Math.sin(now * 0.00042) * 0.022;
+    const shotRadius = lerp(BROLL_SHOT_RADII[shotIndex], BROLL_SHOT_RADII[nextShot], move);
+    brollNextDirection.copy(BROLL_SHOTS[nextShot]).normalize();
+    brollCameraOffset.copy(BROLL_SHOTS[shotIndex]).normalize()
+      .lerp(brollNextDirection, move)
+      .normalize()
+      .multiplyScalar(shotRadius);
+    const drift = reduceMotion ? 0 : Math.sin(now * 0.00028) * 0.035;
     brollCameraOffset.applyAxisAngle(brollWorldUp, drift);
-    if (!reduceMotion) brollCameraOffset.y += Math.sin(now * 0.00065) * 0.014;
+    if (!reduceMotion) {
+      brollCameraOffset.multiplyScalar(1 + Math.sin(now * 0.0002) * 0.012);
+      brollCameraOffset.y += Math.sin(now * 0.00037) * 0.018;
+    }
     if (window.innerWidth < 720) brollCameraOffset.multiplyScalar(1.2);
     brollCameraTarget.copy(modelCoreCenter);
+    if (!reduceMotion) brollCameraTarget.y += Math.sin(now * 0.00032 + 0.8) * 0.012;
     if (shotIndex !== lastBrollShot) {
       lastBrollShot = shotIndex;
       if (brollFlashEl) {
