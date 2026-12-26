@@ -530,6 +530,12 @@ fetch('assets/models/rov.glb.gz')
       });
     });
 
+    brollTargetCenters.set('hull', modelCoreCenter.clone());
+    Object.entries(calloutAnchors).forEach(([key, node]) => {
+      const targetBounds = new THREE.Box3().setFromObject(node);
+      if (!targetBounds.isEmpty()) brollTargetCenters.set(key, targetBounds.getCenter(new THREE.Vector3()));
+    });
+
     // Finish intro loader cleanly
     introFill.style.transform = 'scaleX(1)';
     introStatus.textContent = `Ready · ${Math.round(triangleCount).toLocaleString()} triangles · ${assemblyNodes.length} assembly groups`;
@@ -650,14 +656,19 @@ let isBrollActive = false;
 let brollStartedAt = 0;
 let lastBrollShot = -1;
 const BROLL_SHOTS = [
-  new THREE.Vector3(1.16, 0.34, -1.12),   // front three-quarter
-  new THREE.Vector3(-1.2, 0.28, -1.0),    // opposite side
-  new THREE.Vector3(0.2, 1.44, -0.84),    // overhead
-  new THREE.Vector3(-0.45, 0.28, 1.35),   // rear detail
-  new THREE.Vector3(0.3, -1.3, -0.95),    // underside
-  new THREE.Vector3(1.28, 0.15, 0.8),     // low opposite three-quarter
+  { offset: new THREE.Vector3(1.16, 0.34, -1.12), target: 'hull' },
+  { offset: new THREE.Vector3(-1.2, 0.28, -1.0), target: 'hull' },
+  { offset: new THREE.Vector3(0.2, 1.44, -0.84), target: 'hull' },
+  { offset: new THREE.Vector3(-0.45, 0.28, 1.35), target: 'hull' },
+  { offset: new THREE.Vector3(0.3, -1.3, -0.95), target: 'hull' },
+  { offset: new THREE.Vector3(1.28, 0.15, 0.8), target: 'hull' },
+  { offset: new THREE.Vector3(0.62, 0.24, -0.58), target: 'core' },
+  { offset: new THREE.Vector3(-0.62, 0.22, -0.58), target: 'thruster' },
+  { offset: new THREE.Vector3(0.58, 0.28, 0.48), target: 'cover' },
+  { offset: new THREE.Vector3(-0.52, 0.12, 0.54), target: 'sensor' },
 ];
-const BROLL_SHOT_RADII = BROLL_SHOTS.map((shot) => shot.length());
+const brollTargetCenters = new Map();
+const BROLL_SHOT_RADII = BROLL_SHOTS.map((shot) => shot.offset.length());
 const BROLL_HOLD_MS = 3000;
 const BROLL_MOVE_MS = 1400;
 const BROLL_SHOT_MS = BROLL_HOLD_MS + BROLL_MOVE_MS;
@@ -1186,9 +1197,11 @@ function tick(now) {
     const shotTime = elapsed - shotIndex * BROLL_SHOT_MS;
     const nextShot = (shotIndex + 1) % BROLL_SHOTS.length;
     const move = smoothstep(0, 1, clamp((shotTime - BROLL_HOLD_MS) / BROLL_MOVE_MS, 0, 1));
+    const currentShot = BROLL_SHOTS[shotIndex];
+    const upcomingShot = BROLL_SHOTS[nextShot];
     const shotRadius = lerp(BROLL_SHOT_RADII[shotIndex], BROLL_SHOT_RADII[nextShot], move);
-    brollNextDirection.copy(BROLL_SHOTS[nextShot]).normalize();
-    brollCameraOffset.copy(BROLL_SHOTS[shotIndex]).normalize()
+    brollNextDirection.copy(upcomingShot.offset).normalize();
+    brollCameraOffset.copy(currentShot.offset).normalize()
       .lerp(brollNextDirection, move)
       .normalize()
       .multiplyScalar(shotRadius);
@@ -1199,7 +1212,9 @@ function tick(now) {
       brollCameraOffset.y += Math.sin(now * 0.00037) * 0.018;
     }
     if (window.innerWidth < 720) brollCameraOffset.multiplyScalar(1.2);
-    brollCameraTarget.copy(modelCoreCenter);
+    const currentTarget = brollTargetCenters.get(currentShot.target) || modelCoreCenter;
+    const upcomingTarget = brollTargetCenters.get(upcomingShot.target) || modelCoreCenter;
+    brollCameraTarget.copy(currentTarget).lerp(upcomingTarget, move);
     if (!reduceMotion) brollCameraTarget.y += Math.sin(now * 0.00032 + 0.8) * 0.012;
     if (shotIndex !== lastBrollShot) {
       lastBrollShot = shotIndex;
