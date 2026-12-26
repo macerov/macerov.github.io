@@ -268,6 +268,10 @@ const calloutAnchors = {}; // key -> THREE.Object3D
 
 let isInspecting = false;
 let isSubsea = false;
+let modelSpinEnabled = !reduceMotion;
+let modelSpinAngle = 0;
+btnAutoRotate.classList.toggle('is-active', modelSpinEnabled);
+btnAutoRotate.setAttribute('aria-pressed', String(modelSpinEnabled));
 let currentRenderMode = 'solid';
 let currentExplode = 0;
 let targetExplode = 0;
@@ -886,7 +890,8 @@ function setInspectMode(enable) {
     if (lenis) lenis.stop();
     document.body.style.overflow = 'hidden';
     controls.autoRotate = false;
-    btnAutoRotate.classList.remove('is-active');
+    btnAutoRotate.classList.toggle('is-active', modelSpinEnabled);
+    btnAutoRotate.setAttribute('aria-pressed', String(modelSpinEnabled));
     frameInspectCameraAtHull();
     currentCoreReveal = 0;
     applyMaterialMode(currentRenderMode, 0);
@@ -928,13 +933,12 @@ modeButtons.forEach((btn) => {
 });
 
 btnAutoRotate.addEventListener('click', () => {
-  controls.autoRotate = !controls.autoRotate;
-  btnAutoRotate.classList.toggle('is-active', controls.autoRotate);
+  modelSpinEnabled = !modelSpinEnabled;
+  btnAutoRotate.classList.toggle('is-active', modelSpinEnabled);
+  btnAutoRotate.setAttribute('aria-pressed', String(modelSpinEnabled));
 });
 
 btnResetCam.addEventListener('click', () => {
-  controls.autoRotate = false;
-  btnAutoRotate.classList.remove('is-active');
   frameInspectCameraAtHull();
 });
 // ---------------- Subsea Underwater Mode Toggle ----------------
@@ -1164,7 +1168,8 @@ function tick(now) {
     rovPivot.position.y = Math.sin(tSec * 1.15) * floatAmp;
     rovPivot.rotation.z = Math.sin(tSec * 0.72) * 0.01;
   }
-  rovPivot.rotation.y = reduceMotion ? 0 : (now / 60000) * Math.PI * 2;
+  if (modelSpinEnabled && !reduceMotion) modelSpinAngle = (modelSpinAngle + dt * Math.PI * 2 / 60) % (Math.PI * 2);
+  rovPivot.rotation.y = modelSpinAngle;
   particles.rotation.y = tSec * (isSubsea ? 0.032 : 0.014);
   if (isSubsea && !reduceMotion) {
     particles.position.y = Math.sin(tSec * 0.45) * 0.04;
