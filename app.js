@@ -1164,6 +1164,7 @@ function tick(now) {
     rovPivot.position.y = Math.sin(tSec * 1.15) * floatAmp;
     rovPivot.rotation.z = Math.sin(tSec * 0.72) * 0.01;
   }
+  rovPivot.rotation.y = reduceMotion ? 0 : (now / 60000) * Math.PI * 2;
   particles.rotation.y = tSec * (isSubsea ? 0.032 : 0.014);
   if (isSubsea && !reduceMotion) {
     particles.position.y = Math.sin(tSec * 0.45) * 0.04;
