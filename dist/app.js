@@ -662,10 +662,10 @@ const BROLL_SHOTS = [
   { offset: new THREE.Vector3(-0.45, 0.28, 1.35), target: 'hull' },
   { offset: new THREE.Vector3(0.3, -1.3, -0.95), target: 'hull' },
   { offset: new THREE.Vector3(1.28, 0.15, 0.8), target: 'hull' },
-  { offset: new THREE.Vector3(0.62, 0.24, -0.58), target: 'core' },
-  { offset: new THREE.Vector3(-0.62, 0.22, -0.58), target: 'thruster' },
-  { offset: new THREE.Vector3(0.58, 0.28, 0.48), target: 'cover' },
-  { offset: new THREE.Vector3(-0.52, 0.12, 0.54), target: 'sensor' },
+  { offset: new THREE.Vector3(0.9, 0.36, -0.78), target: 'core' },
+  { offset: new THREE.Vector3(-0.9, 0.3, -0.8), target: 'thruster' },
+  { offset: new THREE.Vector3(0.88, 0.34, 0.83), target: 'cover' },
+  { offset: new THREE.Vector3(-0.88, 0.2, 0.88), target: 'sensor' },
 ];
 const brollTargetCenters = new Map();
 const BROLL_SHOT_RADII = BROLL_SHOTS.map((shot) => shot.offset.length());
@@ -675,6 +675,7 @@ const BROLL_SHOT_MS = BROLL_HOLD_MS + BROLL_MOVE_MS;
 const brollCameraOffset = new THREE.Vector3();
 const brollNextDirection = new THREE.Vector3();
 const brollCameraTarget = new THREE.Vector3();
+const brollNextTarget = new THREE.Vector3();
 const brollCameraDestination = new THREE.Vector3();
 const brollWorldUp = new THREE.Vector3(0, 1, 0);
 
@@ -1212,9 +1213,13 @@ function tick(now) {
       brollCameraOffset.y += Math.sin(now * 0.00037) * 0.018;
     }
     if (window.innerWidth < 720) brollCameraOffset.multiplyScalar(1.2);
-    const currentTarget = brollTargetCenters.get(currentShot.target) || modelCoreCenter;
-    const upcomingTarget = brollTargetCenters.get(upcomingShot.target) || modelCoreCenter;
-    brollCameraTarget.copy(currentTarget).lerp(upcomingTarget, move);
+    const currentAnchor = brollTargetCenters.get(currentShot.target) || modelCoreCenter;
+    const upcomingAnchor = brollTargetCenters.get(upcomingShot.target) || modelCoreCenter;
+    const focusWeight = currentShot.target === 'hull' ? 0 : 0.22;
+    const nextFocusWeight = upcomingShot.target === 'hull' ? 0 : 0.22;
+    brollCameraTarget.copy(modelCoreCenter).lerp(currentAnchor, focusWeight);
+    brollNextTarget.copy(modelCoreCenter).lerp(upcomingAnchor, nextFocusWeight);
+    brollCameraTarget.lerp(brollNextTarget, move);
     if (!reduceMotion) brollCameraTarget.y += Math.sin(now * 0.00032 + 0.8) * 0.012;
     if (shotIndex !== lastBrollShot) {
       lastBrollShot = shotIndex;
