@@ -828,6 +828,7 @@ main { position: relative; z-index: 10; }
 .chapter-scroll--hero { min-height: 112vh; }
 .chapter-scroll--tall { min-height: 215vh; }
 .chapter-scroll--med { min-height: 155vh; }
+.chapter-scroll--broll { min-height: 135vh; }
 
 .chapter-sticky {
   position: sticky;
@@ -869,6 +870,72 @@ main { position: relative; z-index: 10; }
 .chapter-copy--right { margin-left: auto; text-align: left; }
 .chapter-copy--center { margin: 0 auto; text-align: center; max-width: 640px; }
 .chapter-copy--bottom { margin-top: auto; margin-bottom: 12px; }
+
+/* ---------- Cinematic Subsea B-roll ---------- */
+.broll-sticky {
+  isolation: isolate;
+  overflow: hidden;
+  align-items: flex-start;
+  background: linear-gradient(90deg, rgba(3, 10, 16, 0.78) 0%, rgba(3, 10, 16, 0.48) 28%, rgba(3, 10, 16, 0.08) 62%, transparent 78%);
+}
+.broll-sticky::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background: radial-gradient(ellipse 65% 56% at 70% 48%, rgba(32, 145, 168, 0.13), transparent 72%);
+}
+.broll-copy {
+  width: min(100%, 440px);
+  margin: auto 0;
+  padding: 10px 0 18px;
+}
+.broll-copy .display-lg { margin: 12px 0 14px; }
+.broll-accent { color: var(--accent); }
+.broll-lead { max-width: 31ch; margin: 0; color: #c4d4df; }
+.broll-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 9px 18px;
+  margin-top: 24px;
+  color: rgba(222, 237, 243, 0.74);
+  font-family: var(--font-mono);
+  font-size: 0.66rem;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+}
+.broll-live { display: inline-flex; align-items: center; gap: 8px; }
+.broll-live > span {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--teal);
+  box-shadow: 0 0 12px rgba(101, 189, 179, 0.75);
+  animation: brollPulse 2.4s ease-in-out infinite;
+}
+@keyframes brollPulse { 50% { opacity: 0.45; box-shadow: 0 0 4px rgba(101, 189, 179, 0.35); } }
+.broll-replay { margin-top: 22px; border-color: rgba(195, 221, 229, 0.34); background: rgba(7, 19, 27, 0.55); }
+.broll-replay span { color: var(--accent); margin-left: 5px; font-size: 1rem; }
+.broll-filmline {
+  position: absolute;
+  right: clamp(24px, 5vw, 80px);
+  bottom: 28px;
+  left: clamp(24px, 5vw, 80px);
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  color: rgba(206, 226, 232, 0.62);
+  font-family: var(--font-mono);
+  font-size: 0.62rem;
+  letter-spacing: 0.12em;
+  pointer-events: none;
+}
+.broll-filmline__rule {
+  flex: 1;
+  height: 1px;
+  background: linear-gradient(90deg, rgba(101, 189, 179, 0.08), rgba(101, 189, 179, 0.56), rgba(242, 47, 79, 0.38));
+}
 
 .copy-panel--pill {
   padding: 24px 30px;
@@ -1371,6 +1438,17 @@ main { position: relative; z-index: 10; }
   .mission-grid, .pipeline-grid, .evo-track, .glance-strip, .dof-list { grid-template-columns: 1fr; }
   .spec-row { grid-template-columns: 1fr; gap: 4px; }
   .chapter-copy--right { margin-left: 0; }
+  .broll-sticky {
+    justify-content: flex-end;
+    padding: calc(var(--header-h) + 20px) 20px 66px;
+    background: linear-gradient(to top, rgba(3, 10, 16, 0.9) 0%, rgba(3, 10, 16, 0.48) 44%, rgba(3, 10, 16, 0.08) 78%, transparent 100%);
+  }
+  .broll-copy { width: min(100%, 390px); margin: auto 0 12px; }
+  .broll-copy .display-lg { font-size: clamp(2.25rem, 12vw, 3.5rem); }
+  .broll-lead { max-width: 28ch; font-size: 0.95rem; }
+  .broll-meta { margin-top: 17px; font-size: 0.58rem; }
+  .broll-replay { margin-top: 16px; }
+  .broll-filmline { left: 20px; right: 20px; bottom: 14px; gap: 8px; font-size: 0.48rem; }
   .chapter-scroll--hero .chapter-sticky,
   .chapter-scroll--scrim-left .chapter-sticky,
   .chapter-scroll--scrim-right .chapter-sticky {

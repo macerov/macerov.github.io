@@ -61,6 +61,7 @@
         <li><a href="#electronics">Systems</a></li>
         <li><a href="#evolution">Evolution</a></li>
         <li><a href="#specs">Specs</a></li>
+        <li><a href="#broll">B-roll</a></li>
       </ul>
     </nav>
 
@@ -107,6 +108,7 @@
           <li><a href="#inspect" data-chapter="7" data-preview="3"><span class="index__num">08</span><span class="index__text"><span class="index__name">Interactive 3D</span><span class="index__hint">Orbit, explode, X-ray &amp; inspect</span></span><span class="index__here">You are here</span><span class="index__arrow" aria-hidden="true">→</span></a></li>
           <li><a href="#evolution" data-chapter="8" data-preview="0"><span class="index__num">09</span><span class="index__text"><span class="index__name">Design evolution</span><span class="index__hint">Iterations V01 → V04</span></span><span class="index__here">You are here</span><span class="index__arrow" aria-hidden="true">→</span></a></li>
           <li><a href="#specs" data-chapter="9" data-preview="3"><span class="index__num">10</span><span class="index__text"><span class="index__name">Specs &amp; SAUVC</span><span class="index__hint">Verified CAD &amp; compliance matrix</span></span><span class="index__here">You are here</span><span class="index__arrow" aria-hidden="true">→</span></a></li>
+          <li><a href="#broll" data-chapter="10" data-preview="3"><span class="index__num">11</span><span class="index__text"><span class="index__name">Cinematic B-roll</span><span class="index__hint">Subsea camera pass of the MACE ROV</span></span><span class="index__here">You are here</span><span class="index__arrow" aria-hidden="true">→</span></a></li>
         </ol>
 
         <figure class="index__preview" aria-hidden="true">
@@ -136,6 +138,7 @@
     <a class="rail__item" href="#inspect" data-rail="7"><span class="rail__label">08 Explore</span><span class="rail__dot"></span></a>
     <a class="rail__item" href="#evolution" data-rail="8"><span class="rail__label">09 Evolution</span><span class="rail__dot"></span></a>
     <a class="rail__item" href="#specs" data-rail="9"><span class="rail__label">10 Specs</span><span class="rail__dot"></span></a>
+    <a class="rail__item" href="#broll" data-rail="10"><span class="rail__label">11 B-roll</span><span class="rail__dot"></span></a>
   </nav>
 
   <!-- Persistent WebGL 3D Stage -->
@@ -741,7 +744,28 @@
       </div>
     </section>
 
-    <!-- Section 12: Closing Section -->
+    <!-- Section 12: Cinematic B-roll -->
+    <section class="chapter-scroll chapter-scroll--broll" id="broll" data-chapter-idx="10" data-chapter-name="11 / CINEMATIC B-ROLL" aria-labelledby="broll-title">
+      <div class="chapter-sticky broll-sticky">
+        <div class="chapter-copy broll-copy" data-reveal>
+          <p class="eyebrow"><span class="sq sq--teal" aria-hidden="true"></span>11 · Cinematic B-roll · Subsea</p>
+          <h2 class="display-lg" id="broll-title">Into the<br><span class="broll-accent">blue.</span></h2>
+          <p class="lead broll-lead">A slow camera pass around the MACE ROV, lit for the deep.</p>
+          <div class="broll-meta" aria-label="Cinematic sequence details">
+            <span class="broll-live"><span aria-hidden="true"></span>Looping camera pass</span>
+            <span>ROV · V04</span>
+          </div>
+          <button class="btn btn--sm broll-replay" id="btn-broll-replay" type="button">Replay pass <span aria-hidden="true">↻</span></button>
+        </div>
+        <div class="broll-filmline" aria-hidden="true">
+          <span>SUBSEA FIELD SEQUENCE</span>
+          <span class="broll-filmline__rule"></span>
+          <span>CAM 01 · MACE ROV</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 13: Closing Section -->
     <section class="surface-section closing-section" id="closing">
       <div class="section-inner closing-inner">
         <p class="eyebrow" style="justify-content:center"><span class="sq sq--teal" aria-hidden="true"></span>MACE Robotics</p>
@@ -764,6 +788,6 @@
     </div>
   </footer>
 
-  <script type="module" src="app.js?v=38"></script>
+  <script type="module" src="app.js?v=39"></script>
 </body>
 </html>

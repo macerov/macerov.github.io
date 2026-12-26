@@ -30,6 +30,7 @@ const hudChapter = document.getElementById('hud-chapter');
 const hudExplode = document.getElementById('hud-explode');
 const hudScroll = document.getElementById('hud-scroll');
 const chapterSections = [...document.querySelectorAll('section[data-chapter-idx]')];
+const brollSectionEl = document.getElementById('broll');
 const revealEls = [...document.querySelectorAll('[data-reveal]')];
 const calloutsLayer = document.getElementById('callouts-layer');
 const calloutEls = {
@@ -54,6 +55,7 @@ const btnInspectToggle = document.getElementById('btn-inspect-toggle');
 const btnHeroInspect = document.getElementById('btn-hero-inspect');
 const btnLaunchInspect = document.getElementById('btn-launch-inspect');
 const btnClosingInspect = document.getElementById('btn-closing-inspect');
+const btnBrollReplay = document.getElementById('btn-broll-replay');
 const btnExitInspect = document.getElementById('btn-exit-inspect');
 const sliderExplode = document.getElementById('slider-explode');
 const sliderExplodeVal = document.getElementById('slider-explode-val');
@@ -644,6 +646,14 @@ function sectionPresence(el) {
 const solidSections = ['mission', 'electronics', 'evolution', 'specs', 'closing']
   .map((id) => document.getElementById(id))
   .filter(Boolean);
+let isBrollActive = false;
+let brollStartedAt = 0;
+const BROLL_CAMERA_BASE = new THREE.Vector3(1.16, 0.34, -1.12);
+const brollCameraOffset = new THREE.Vector3();
+const brollCameraTarget = new THREE.Vector3();
+const brollScreenRight = new THREE.Vector3();
+const brollCameraDestination = new THREE.Vector3();
+const brollWorldUp = new THREE.Vector3(0, 1, 0);
 
 function onScrollUpdate() {
   const y = window.scrollY;
@@ -674,7 +684,12 @@ function onScrollUpdate() {
 
   // Dim 3D stage behind any solid editorial section
   const vh = window.innerHeight;
-  stageDimmed = !isInspecting && solidSections.some((el) => {
+  const brollRect = brollSectionEl?.getBoundingClientRect();
+  const shouldPlayBroll = Boolean(!isInspecting && brollRect
+    && brollRect.top < vh * 0.68 && brollRect.bottom > vh * 0.32);
+  if (shouldPlayBroll && !isBrollActive) brollStartedAt = performance.now();
+  isBrollActive = shouldPlayBroll;
+  stageDimmed = !isInspecting && !isBrollActive && solidSections.some((el) => {
     const r = el.getBoundingClientRect();
     return r.top < vh * 0.58 && r.bottom > vh * 0.42;
   });
@@ -893,6 +908,9 @@ btnResetCam.addEventListener('click', () => {
   controls.autoRotate = false;
   btnAutoRotate.classList.remove('is-active');
   frameInspectCameraAtHull();
+});
+btnBrollReplay?.addEventListener('click', () => {
+  brollStartedAt = performance.now();
 });
 
 // ---------------- Subsea Underwater Mode Toggle ----------------
@@ -1150,6 +1168,22 @@ function tick(now) {
   // Camera follow vs interactive orbit
   if (isInspecting) {
     controls.update();
+  } else if (isBrollActive && rovRoot) {
+    const phase = reduceMotion ? 0 : ((now - brollStartedAt) / 18000) * Math.PI * 2;
+    brollCameraOffset.copy(BROLL_CAMERA_BASE).applyAxisAngle(brollWorldUp, Math.sin(phase) * 0.16);
+    brollCameraOffset.multiplyScalar(1 + 0.025 * Math.sin(phase + 0.4));
+    brollCameraOffset.y += 0.025 * Math.sin(phase * 2);
+    if (window.innerWidth < 720) brollCameraOffset.multiplyScalar(1.2);
+    brollScreenRight.copy(brollCameraOffset).negate().cross(brollWorldUp).normalize();
+    brollCameraTarget.copy(modelCoreCenter).addScaledVector(
+      brollScreenRight,
+      window.innerWidth < 720 ? -0.08 : -0.26,
+    );
+    const camLerp = reduceMotion ? 1 : 1 - Math.pow(0.0008, dt);
+    brollCameraDestination.copy(modelCoreCenter).add(brollCameraOffset);
+    camera.position.lerp(brollCameraDestination, camLerp);
+    controls.target.lerp(brollCameraTarget, camLerp);
+    camera.lookAt(controls.target);
   } else {
     const camLerp = reduceMotion ? 1 : 1 - Math.pow(0.0008, dt);
     camera.position.lerp(desiredCamPos, camLerp);
