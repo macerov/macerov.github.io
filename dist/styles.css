@@ -303,6 +303,7 @@ code {
 .site-nav a:hover::after { transform: scaleX(1); }
 
 .site-header__actions { display: flex; align-items: center; gap: 10px; }
+.site-header__actions .btn { white-space: nowrap; }
 
 /* ---------- Buttons ---------- */
 .btn {
@@ -339,6 +340,12 @@ code {
   background: rgba(45, 212, 191, 0.18);
   border-color: rgba(45, 212, 191, 0.55);
   color: #99f6e4;
+}
+.btn--lights-active {
+  background: rgba(253, 224, 138, 0.16);
+  border-color: rgba(253, 224, 138, 0.6);
+  color: #fef3c7;
+  box-shadow: 0 0 14px rgba(253, 224, 138, 0.28);
 }
 .btn--icon { width: 36px; height: 36px; padding: 0; border-radius: 50%; }
 
@@ -1412,7 +1419,7 @@ body.broll-active .scroll-cue {
 }
 
 @media (max-width: 720px) {
-  .site-nav, .rail, .hud-bar, .scroll-cue, .callout-pin { display: none; }
+  .site-nav, .rail, .hud-bar, .scroll-cue, .callout-pin, #btn-lights-toggle { display: none; }
   .mission-grid, .pipeline-grid, .evo-track, .glance-strip, .dof-list { grid-template-columns: 1fr; }
   .spec-row { grid-template-columns: 1fr; gap: 4px; }
   .chapter-copy--right { margin-left: 0; }

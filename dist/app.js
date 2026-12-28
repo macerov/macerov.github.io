@@ -61,6 +61,7 @@ const sliderExplode = document.getElementById('slider-explode');
 const sliderExplodeVal = document.getElementById('slider-explode-val');
 const btnAutoRotate = document.getElementById('btn-autorotate');
 const btnResetCam = document.getElementById('btn-reset-cam');
+const lightButtons = [document.getElementById('btn-lights-toggle'), document.getElementById('btn-lights')].filter(Boolean);
 const modeButtons = [...document.querySelectorAll('[data-mode]')];
 const partToast = document.getElementById('part-toast');
 const partToastName = document.getElementById('part-toast-name');
@@ -186,6 +187,109 @@ scene.add(rimLight);
 const backLight = new THREE.DirectionalLight(0xd8dce4, 1.05);
 backLight.position.set(1.3, 0.9, -2.0);
 scene.add(backLight);
+
+// ---------------- AUV Lumen Lights ----------------
+// Spotlights stay in the scene at zero intensity when off so toggling never
+// forces a shader recompile of every model material.
+const auvLights = [];
+let auvLightsOn = false;
+let auvLightsLevel = 0;
+const lumenGlowTexture = (() => {
+  const c = document.createElement('canvas');
+  c.width = c.height = 128;
+  const g = c.getContext('2d');
+  const grd = g.createRadialGradient(64, 64, 0, 64, 64, 64);
+  grd.addColorStop(0, 'rgba(255,255,255,1)');
+  grd.addColorStop(0.18, 'rgba(225,242,255,0.9)');
+  grd.addColorStop(0.5, 'rgba(160,205,255,0.22)');
+  grd.addColorStop(1, 'rgba(160,205,255,0)');
+  g.fillStyle = grd;
+  g.fillRect(0, 0, 128, 128);
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+})();
+const lumenBeamMaterial = new THREE.ShaderMaterial({
+  uniforms: { uColor: { value: new THREE.Color(0xdcefff) }, uOpacity: { value: 0 } },
+  vertexShader: `varying float vT; varying vec3 vN; varying vec3 vV;
+    void main() {
+      vT = uv.y;
+      vec4 mv = modelViewMatrix * vec4(position, 1.0);
+      vN = normalize(normalMatrix * normal);
+      vV = normalize(-mv.xyz);
+      gl_Position = projectionMatrix * mv;
+    }`,
+  fragmentShader: `uniform vec3 uColor; uniform float uOpacity; varying float vT; varying vec3 vN; varying vec3 vV;
+    void main() {
+      float edge = pow(abs(dot(vN, vV)), 1.6);
+      gl_FragColor = vec4(uColor, uOpacity * vT * vT * edge);
+    }`,
+  transparent: true,
+  depthWrite: false,
+  blending: THREE.AdditiveBlending,
+  side: THREE.DoubleSide,
+});
+
+function buildAuvLights(groups) {
+  const box = new THREE.Box3();
+  const size = new THREE.Vector3();
+  groups.forEach(({ all, lens }, node) => {
+    if (!lens.length) return;
+    box.makeEmpty();
+    all.forEach((m) => box.expandByObject(m));
+    const bodyCenter = box.getCenter(new THREE.Vector3());
+    const scale = Math.max(...box.getSize(size).toArray());
+    box.makeEmpty();
+    lens.forEach((m) => box.expandByObject(m));
+    const lensCenter = box.getCenter(new THREE.Vector3());
+    const dir = lensCenter.clone().sub(bodyCenter).normalize();
+
+    const rig = new THREE.Group();
+    rig.position.copy(lensCenter).addScaledVector(dir, scale * 0.04);
+    rig.quaternion.setFromUnitVectors(new THREE.Vector3(0, -1, 0), dir);
+
+    const reach = scale * 6;
+    const spot = new THREE.SpotLight(0xe8f3ff, 0, scale * 16, Math.PI / 7, 0.6, 2);
+    spot.target.position.set(0, -1, 0);
+    const glow = new THREE.Sprite(new THREE.SpriteMaterial({
+      map: lumenGlowTexture, color: 0xeef7ff, transparent: true, opacity: 0,
+      depthWrite: false, blending: THREE.AdditiveBlending, fog: false,
+    }));
+    glow.scale.setScalar(scale * 1.5);
+    const beamLength = scale * 7;
+    const beamGeo = new THREE.CylinderGeometry(scale * 0.2, scale * 1.9, beamLength, 48, 1, true);
+    beamGeo.translate(0, -beamLength / 2, 0);
+    const beam = new THREE.Mesh(beamGeo, lumenBeamMaterial);
+    beam.renderOrder = 20;
+    glow.renderOrder = 21;
+    glow.visible = beam.visible = false;
+    rig.add(spot, spot.target, glow, beam);
+    node.attach(rig);
+    auvLights.push({ spot, glow, beam, peak: 10 * reach * reach });
+  });
+}
+
+function setAuvLights(on) {
+  auvLightsOn = on;
+  lightButtons.forEach((b) => {
+    b.classList.toggle(b.classList.contains('chip') ? 'is-active' : 'btn--lights-active', on);
+    b.setAttribute('aria-pressed', String(on));
+  });
+}
+lightButtons.forEach((b) => b.addEventListener('click', () => setAuvLights(!auvLightsOn)));
+
+function updateAuvLights(dt) {
+  const target = auvLightsOn ? 1 : 0;
+  auvLightsLevel = reduceMotion ? target : auvLightsLevel + (target - auvLightsLevel) * (1 - Math.pow(0.002, dt));
+  if (Math.abs(auvLightsLevel - target) < 0.001) auvLightsLevel = target;
+  const lvl = auvLightsLevel;
+  lumenBeamMaterial.uniforms.uOpacity.value = lvl * (isSubsea ? 0.34 : 0.16);
+  auvLights.forEach(({ spot, glow, beam, peak }) => {
+    spot.intensity = peak * lvl;
+    glow.material.opacity = lvl;
+    glow.visible = beam.visible = lvl > 0;
+  });
+}
 
 // Subtle telemetry radar floor
 function makeRadarFloor() {
@@ -415,6 +519,7 @@ fetch('assets/models/rov.glb.gz')
     // only to the pressure housing and the matching light-lens material.
     const matCache = new Map();
     const coreAcrylicMeshes = [];
+    const lumenGroups = new Map();
     const outerKeywords = ['sidecover', 'arm', 'holdermain', 'cchannel', 'component18', 'component72'];
     let triangleCount = 0;
     let meshCount = 0;
@@ -436,6 +541,14 @@ fetch('assets/models/rov.glb.gz')
         && norm(orig.name) === 'mat5';
       if (isCoreAcrylic) coreAcrylicMeshes.push(obj);
       const isAcrylic = hasAcrylicPart && norm(orig.name) === 'mat5';
+      let lumenNode = null;
+      for (let q = obj; q && q !== rovRoot; q = q.parent) if (norm(q.name).includes('lumenasm')) lumenNode = q;
+      if (lumenNode) {
+        const group = lumenGroups.get(lumenNode) || { all: [], lens: [] };
+        group.all.push(obj);
+        if (isAcrylic) group.lens.push(obj);
+        lumenGroups.set(lumenNode, group);
+      }
       const key = `${orig.uuid}:${isAcrylic}`;
       let tuned = matCache.get(key);
       if (!tuned) {
@@ -534,6 +647,7 @@ fetch('assets/models/rov.glb.gz')
       });
     });
 
+    buildAuvLights(lumenGroups);
     brollTargetCenters.set('hull', modelCoreCenter.clone());
     Object.entries(calloutAnchors).forEach(([key, node]) => {
       const targetBounds = new THREE.Box3().setFromObject(node);
@@ -1170,6 +1284,7 @@ function tick(now) {
   }
   if (modelSpinEnabled && !reduceMotion) modelSpinAngle = (modelSpinAngle + dt * Math.PI * 2 / 60) % (Math.PI * 2);
   rovPivot.rotation.y = modelSpinAngle;
+  updateAuvLights(dt);
   particles.rotation.y = tSec * (isSubsea ? 0.032 : 0.014);
   if (isSubsea && !reduceMotion) {
     particles.position.y = Math.sin(tSec * 0.45) * 0.04;
