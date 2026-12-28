@@ -233,6 +233,7 @@ const lumenBeamMaterial = new THREE.ShaderMaterial({
 function buildAuvLights(groups) {
   const box = new THREE.Box3();
   const size = new THREE.Vector3();
+  const forwardSum = new THREE.Vector3();
   groups.forEach(({ all, lens }, node) => {
     if (!lens.length) return;
     box.makeEmpty();
@@ -266,7 +267,9 @@ function buildAuvLights(groups) {
     rig.add(spot, spot.target, glow, beam);
     node.attach(rig);
     auvLights.push({ spot, glow, beam, peak: 10 * reach * reach });
+    forwardSum.add(dir);
   });
+  if (forwardSum.lengthSq() > 0) auvForward.copy(forwardSum).transformDirection(rovRoot.matrixWorld.clone().invert());
 }
 
 function setAuvLights(on) {
@@ -288,6 +291,258 @@ function updateAuvLights(dt) {
     spot.intensity = peak * lvl;
     glow.material.opacity = lvl;
     glow.visible = beam.visible = lvl > 0;
+  });
+}
+
+// ---------------- Thruster Propellers ----------------
+// The CAD export batches each U2_Mini's blades into its motor/duct meshes.
+// Split the real blade triangles out at load and spin them on the detected
+// shaft axis; thrust is mixed from the vehicle's own motion.
+const PROP_BAND = { halfLength: 0.0097, rMin: 0.0115, rMax: 0.0295 };
+const PROP_MAX_OMEGA = 32;
+const WAKE_COUNT = 22;
+const thrusterRigs = [];
+const auvForward = new THREE.Vector3(1, 0, 0);
+const auvUp = new THREE.Vector3(0, 0, -1);
+let prevFloatY = 0;
+
+const propBlurMaterial = () => new THREE.ShaderMaterial({
+  uniforms: { uPhase: { value: 0 }, uAmount: { value: 0 }, uDir: { value: 1 }, uColor: { value: new THREE.Color(0xd9e8f3) } },
+  vertexShader: `varying vec2 vP;
+    void main() { vP = position.xy; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
+  fragmentShader: `uniform float uPhase; uniform float uAmount; uniform float uDir; uniform vec3 uColor; varying vec2 vP;
+    void main() {
+      float r = length(vP);
+      float band = smoothstep(${PROP_BAND.rMin.toFixed(4)}, ${(PROP_BAND.rMin + 0.004).toFixed(4)}, r)
+        * (1.0 - smoothstep(${(PROP_BAND.rMax - 0.004).toFixed(4)}, ${PROP_BAND.rMax.toFixed(4)}, r));
+      float s = fract(uDir * (uPhase - atan(vP.y, vP.x)) * 0.4774648 + 0.08);
+      float trail = exp(-3.5 * s);
+      gl_FragColor = vec4(uColor, uAmount * band * (0.2 + 0.8 * trail));
+    }`,
+  transparent: true,
+  depthWrite: false,
+  side: THREE.DoubleSide,
+});
+
+function leastNormalAxis(c) {
+  const tr = c[0] + c[3] + c[5];
+  const x = new THREE.Vector3(0.31, 0.52, 0.79);
+  for (let i = 0; i < 80; i++) {
+    x.set(
+      tr * x.x - (c[0] * x.x + c[1] * x.y + c[2] * x.z),
+      tr * x.y - (c[1] * x.x + c[3] * x.y + c[4] * x.z),
+      tr * x.z - (c[2] * x.x + c[4] * x.y + c[5] * x.z),
+    ).normalize();
+  }
+  return x;
+}
+
+function buildThrusterRigs(root, coreCenterWorld) {
+  const thrusters = [];
+  root.traverse((o) => {
+    if (!o.isMesh && norm(o.name).startsWith('u2mini') && o.children.some((c) => c.isMesh)) thrusters.push(o);
+  });
+  const toRoot = root.matrixWorld.clone().invert();
+  const rootCenter = coreCenterWorld.clone().applyMatrix4(toRoot);
+  const a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3();
+  const e1 = new THREE.Vector3(), e2 = new THREE.Vector3(), n = new THREE.Vector3();
+
+  thrusters.forEach((group) => {
+    const parts = group.children.filter((m) => m.isMesh && m.geometry.index).map((mesh) => {
+      const pos = mesh.geometry.attributes.position;
+      const pts = new Float32Array(pos.count * 3);
+      for (let i = 0; i < pos.count; i++) a.fromBufferAttribute(pos, i).applyMatrix4(mesh.matrix).toArray(pts, i * 3);
+      return { mesh, pts, idx: mesh.geometry.index.array };
+    });
+    const forTris = (fn) => parts.forEach((part) => {
+      const { pts, idx } = part;
+      for (let t = 0; t < idx.length; t += 3) {
+        a.fromArray(pts, idx[t] * 3); b.fromArray(pts, idx[t + 1] * 3); c.fromArray(pts, idx[t + 2] * 3);
+        fn(part, t);
+      }
+    });
+
+    const cov = [0, 0, 0, 0, 0, 0];
+    forTris(() => {
+      n.crossVectors(e1.subVectors(b, a), e2.subVectors(c, a));
+      const len = n.length();
+      if (len < 1e-14) return;
+      n.divideScalar(len);
+      cov[0] += len * n.x * n.x; cov[1] += len * n.x * n.y; cov[2] += len * n.x * n.z;
+      cov[3] += len * n.y * n.y; cov[4] += len * n.y * n.z; cov[5] += len * n.z * n.z;
+    });
+    const axis = leastNormalAxis(cov);
+    const u = new THREE.Vector3(Math.abs(axis.x) < 0.9 ? 1 : 0, Math.abs(axis.x) < 0.9 ? 0 : 1, 0);
+    u.addScaledVector(axis, -u.dot(axis)).normalize();
+    const w = new THREE.Vector3().crossVectors(axis, u);
+
+    // Shaft line: least-squares point closest to every radial surface normal.
+    let s00 = 0, s01 = 0, s11 = 0, b0 = 0, b1 = 0, hMin = Infinity, hMax = -Infinity;
+    forTris(() => {
+      n.crossVectors(e1.subVectors(b, a), e2.subVectors(c, a));
+      const len = n.length();
+      e1.addVectors(a, b).add(c).divideScalar(3);
+      const h = e1.dot(axis);
+      hMin = Math.min(hMin, h); hMax = Math.max(hMax, h);
+      if (len < 1e-14 || Math.abs(n.dot(axis)) > 0.15 * len) return;
+      let du = n.dot(u), dw = n.dot(w);
+      const dl = Math.hypot(du, dw); du /= dl; dw /= dl;
+      const pu = e1.dot(u), pw = e1.dot(w);
+      const p00 = 1 - du * du, p01 = -du * dw, p11 = 1 - dw * dw;
+      s00 += len * p00; s01 += len * p01; s11 += len * p11;
+      b0 += len * (p00 * pu + p01 * pw); b1 += len * (p01 * pu + p11 * pw);
+    });
+    const det = s00 * s11 - s01 * s01;
+    if (!Number.isFinite(det) || Math.abs(det) < 1e-20) return;
+    const center = new THREE.Vector3()
+      .addScaledVector(u, (s11 * b0 - s01 * b1) / det)
+      .addScaledVector(w, (s00 * b1 - s01 * b0) / det)
+      .addScaledVector(axis, (hMin + hMax) / 2);
+
+    const inBand = (v) => {
+      e1.subVectors(v, center);
+      const h = e1.dot(axis);
+      const r = Math.hypot(e1.dot(u), e1.dot(w));
+      return Math.abs(h) < PROP_BAND.halfLength && r > PROP_BAND.rMin && r < PROP_BAND.rMax;
+    };
+    const blades = new Map();
+    forTris((part, t) => {
+      if (!inBand(a) || !inBand(b) || !inBand(c)) return;
+      if (!blades.has(part)) blades.set(part, []);
+      blades.get(part).push(t);
+    });
+    if (!blades.size) return;
+
+    const pivot = new THREE.Group();
+    pivot.name = `${group.name}_propeller`;
+    pivot.position.copy(center);
+    pivot.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), axis);
+    const spinner = new THREE.Group();
+    pivot.add(spinner);
+    group.add(pivot);
+    const toPivot = new THREE.Matrix4().compose(center, pivot.quaternion, new THREE.Vector3(1, 1, 1)).invert();
+    let c3 = 0, s3 = 0;
+
+    blades.forEach((tris, { mesh, pts, idx }) => {
+      const nrm = mesh.geometry.attributes.normal;
+      const nMat = new THREE.Matrix3().getNormalMatrix(new THREE.Matrix4().multiplyMatrices(toPivot, mesh.matrix));
+      const bladePos = new Float32Array(tris.length * 9);
+      const bladeNrm = new Float32Array(tris.length * 9);
+      const drop = new Uint8Array(idx.length / 3);
+      tris.forEach((t, k) => {
+        drop[t / 3] = 1;
+        for (let q = 0; q < 3; q++) {
+          const vi = idx[t + q];
+          a.fromArray(pts, vi * 3).applyMatrix4(toPivot).toArray(bladePos, k * 9 + q * 3);
+          const ang = Math.atan2(a.y, a.x) * 3;
+          c3 += Math.cos(ang); s3 += Math.sin(ang);
+          if (nrm) b.fromBufferAttribute(nrm, vi).applyMatrix3(nMat).normalize().toArray(bladeNrm, k * 9 + q * 3);
+        }
+      });
+      const kept = new (idx.constructor)(idx.length - tris.length * 3);
+      for (let t = 0, o = 0; t < idx.length; t += 3) {
+        if (drop[t / 3]) continue;
+        kept[o++] = idx[t]; kept[o++] = idx[t + 1]; kept[o++] = idx[t + 2];
+      }
+      mesh.geometry = mesh.geometry.clone();
+      mesh.geometry.setIndex(new THREE.BufferAttribute(kept, 1));
+
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute('position', new THREE.BufferAttribute(bladePos, 3));
+      if (nrm) geo.setAttribute('normal', new THREE.BufferAttribute(bladeNrm, 3));
+      else geo.computeVertexNormals();
+      const bladeMesh = new THREE.Mesh(geo, mesh.material);
+      bladeMesh.name = `${mesh.name}_blades`;
+      spinner.add(bladeMesh);
+      const meta = meshMeta.get(mesh.uuid);
+      if (meta) meshMeta.set(bladeMesh.uuid, { ...meta, mesh: bladeMesh, label: 'U2_Mini Propeller' });
+      pickableMeshes.push(bladeMesh);
+    });
+
+    const rootMat = toRoot.clone().multiply(group.matrixWorld);
+    const rootAxis = axis.clone().transformDirection(rootMat);
+    const rel = center.clone().applyMatrix4(rootMat).sub(rootCenter);
+    const yawArm = new THREE.Vector3().crossVectors(rel, rootAxis).dot(auvUp) / Math.max(rel.length(), 1e-6);
+    const duplicate = thrusterRigs.some((r) => r.rel.distanceTo(rel) < 0.02 && Math.abs(r.rootAxis.dot(rootAxis)) > 0.95);
+
+    const rig = {
+      spinner, rel, rootAxis, omega: 0, angle: 0,
+      angle0: Math.atan2(s3, c3) / 3,
+      surgeK: rootAxis.dot(auvForward),
+      yawK: yawArm,
+      heaveK: rootAxis.dot(auvUp),
+      blur: null, wake: null,
+    };
+    if (!duplicate) {
+      rig.blur = new THREE.Mesh(new THREE.RingGeometry(PROP_BAND.rMin, PROP_BAND.rMax, 64, 1), propBlurMaterial());
+      rig.blur.renderOrder = 12;
+      rig.blur.visible = false;
+      const wakeGeo = new THREE.BufferGeometry();
+      wakeGeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(WAKE_COUNT * 3), 3));
+      wakeGeo.setAttribute('color', new THREE.BufferAttribute(new Float32Array(WAKE_COUNT * 3), 3));
+      rig.wake = new THREE.Points(wakeGeo, new THREE.PointsMaterial({
+        size: 0.0065, map: lumenGlowTexture, vertexColors: true, transparent: true,
+        depthWrite: false, blending: THREE.AdditiveBlending, color: 0xa8dcf5,
+      }));
+      rig.wake.frustumCulled = false;
+      rig.wake.visible = false;
+      rig.wakeLife = Float32Array.from({ length: WAKE_COUNT }, () => Math.random());
+      rig.wakeSeed = Float32Array.from({ length: WAKE_COUNT * 2 }, () => Math.random());
+      pivot.add(rig.blur, rig.wake);
+    }
+    thrusterRigs.push(rig);
+  });
+}
+
+function updateThrusters(dt) {
+  if (!thrusterRigs.length) return;
+  const clamp = THREE.MathUtils.clamp;
+  const vy = (rovPivot.position.y - prevFloatY) / Math.max(dt, 1e-3);
+  prevFloatY = rovPivot.position.y;
+  const active = !reduceMotion;
+  const yaw = active && modelSpinEnabled ? 0.55 : 0;
+  const surge = active ? clamp((lenis?.velocity || 0) / 28, -1, 1) : 0;
+  const heave = active ? 0.26 + clamp(-vy / 0.006, -1, 1) * 0.3 : 0;
+  const wakeGain = isSubsea ? 1 : 0.55;
+  const ramp = 1 - Math.pow(0.05, dt);
+
+  thrusterRigs.forEach((rig) => {
+    const demand = clamp(rig.surgeK * surge + rig.yawK * yaw + rig.heaveK * heave, -1, 1);
+    rig.omega += (demand * PROP_MAX_OMEGA - rig.omega) * ramp;
+    rig.angle = (rig.angle + rig.omega * dt) % (Math.PI * 2);
+    rig.spinner.rotation.z = rig.angle;
+    const amount = Math.min(1, Math.abs(rig.omega) / PROP_MAX_OMEGA);
+    const dir = Math.sign(rig.omega) || 1;
+    if (!rig.blur) return;
+
+    const blurAmount = THREE.MathUtils.smoothstep(amount, 0.12, 0.9) * 0.5;
+    const u = rig.blur.material.uniforms;
+    u.uPhase.value = rig.angle + rig.angle0;
+    u.uDir.value = dir;
+    u.uAmount.value = blurAmount;
+    rig.blur.visible = blurAmount > 0.005;
+
+    rig.wake.visible = amount > 0.04;
+    if (!rig.wake.visible) return;
+    const posAttr = rig.wake.geometry.attributes.position;
+    const colAttr = rig.wake.geometry.attributes.color;
+    for (let i = 0; i < WAKE_COUNT; i++) {
+      let life = rig.wakeLife[i] + dt * (0.35 + 1.5 * amount);
+      if (life >= 1) {
+        life %= 1;
+        rig.wakeSeed[i * 2] = Math.random();
+        rig.wakeSeed[i * 2 + 1] = Math.random();
+      }
+      rig.wakeLife[i] = life;
+      const ang = rig.wakeSeed[i * 2] * Math.PI * 2 + rig.angle * 0.35 + life * 2.4 * dir;
+      const rad = PROP_BAND.rMin + rig.wakeSeed[i * 2 + 1] * (PROP_BAND.rMax - PROP_BAND.rMin) * 0.85;
+      const spread = rad * (1 + life * 0.7);
+      posAttr.setXYZ(i, Math.cos(ang) * spread, Math.sin(ang) * spread, -dir * (0.014 + life * (0.05 + 0.07 * amount)));
+      const glow = wakeGain * amount * Math.min(1, life * 6) * (1 - life);
+      colAttr.setXYZ(i, glow, glow, glow);
+    }
+    posAttr.needsUpdate = true;
+    colAttr.needsUpdate = true;
   });
 }
 
@@ -648,6 +903,7 @@ fetch('assets/models/rov.glb.gz')
     });
 
     buildAuvLights(lumenGroups);
+    buildThrusterRigs(rovRoot, modelCoreCenter);
     brollTargetCenters.set('hull', modelCoreCenter.clone());
     Object.entries(calloutAnchors).forEach(([key, node]) => {
       const targetBounds = new THREE.Box3().setFromObject(node);
@@ -1285,6 +1541,7 @@ function tick(now) {
   if (modelSpinEnabled && !reduceMotion) modelSpinAngle = (modelSpinAngle + dt * Math.PI * 2 / 60) % (Math.PI * 2);
   rovPivot.rotation.y = modelSpinAngle;
   updateAuvLights(dt);
+  updateThrusters(dt);
   particles.rotation.y = tSec * (isSubsea ? 0.032 : 0.014);
   if (isSubsea && !reduceMotion) {
     particles.position.y = Math.sin(tSec * 0.45) * 0.04;
