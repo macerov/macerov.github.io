@@ -32,7 +32,18 @@ const hudScroll = document.getElementById('hud-scroll');
 const chapterSections = [...document.querySelectorAll('section[data-chapter-idx]')];
 const brollSectionEl = document.getElementById('broll');
 const brollFlashEl = document.getElementById('broll-flash');
+const brollFeatureEl = document.getElementById('broll-feature');
+const brollFeatureNum = document.getElementById('broll-feature-num');
+const brollFeatureTitle = document.getElementById('broll-feature-title');
+const brollFeatureDesc = document.getElementById('broll-feature-desc');
+const brollShotIndicators = [...document.querySelectorAll('.broll-feature__shot')];
 const revealEls = [...document.querySelectorAll('[data-reveal]')];
+const teamSectionEl = document.getElementById('team');
+const teamTrackEl = teamSectionEl?.querySelector('.team-track');
+const teamMemberEls = [...(teamSectionEl?.querySelectorAll('.team-member') || [])];
+const teamDotEls = [...(teamSectionEl?.querySelectorAll('.team-dot') || [])];
+const teamCounterEl = document.getElementById('team-counter');
+const teamHintEl = document.getElementById('team-scroll-hint');
 const calloutsLayer = document.getElementById('callouts-layer');
 const calloutEls = {
   cover: document.querySelector('[data-callout="cover"]'),
@@ -1023,23 +1034,61 @@ function sectionPresence(el) {
   return r.top < vh * 0.62 && r.bottom > vh * 0.38;
 }
 
-const solidSections = ['mission', 'electronics', 'evolution', 'specs', 'closing']
+const solidSections = ['mission', 'team', 'electronics', 'evolution', 'specs', 'closing']
   .map((id) => document.getElementById(id))
   .filter(Boolean);
 let isBrollActive = false;
 let brollStartedAt = 0;
 let lastBrollShot = -1;
 const BROLL_SHOTS = [
-  { offset: new THREE.Vector3(1.16, 0.34, -1.12), target: 'hull' },
-  { offset: new THREE.Vector3(-1.2, 0.28, -1.0), target: 'hull' },
-  { offset: new THREE.Vector3(0.2, 1.44, -0.84), target: 'hull' },
-  { offset: new THREE.Vector3(-0.45, 0.28, 1.35), target: 'hull' },
-  { offset: new THREE.Vector3(0.3, -1.3, -0.95), target: 'hull' },
-  { offset: new THREE.Vector3(1.28, 0.15, 0.8), target: 'hull' },
-  { offset: new THREE.Vector3(0.9, 0.36, -0.78), target: 'core' },
-  { offset: new THREE.Vector3(-0.9, 0.3, -0.8), target: 'thruster' },
-  { offset: new THREE.Vector3(0.88, 0.34, 0.83), target: 'cover' },
-  { offset: new THREE.Vector3(-0.88, 0.2, 0.88), target: 'sensor' },
+  {
+    offset: new THREE.Vector3(1.16, 0.34, -1.12),
+    target: 'hull',
+    title: 'Eight-Thruster Array',
+    desc: 'Four vertical heave plus four corner-vectored pods for full 6-DOF manoeuvrability.'
+  },
+  {
+    offset: new THREE.Vector3(-1.2, 0.28, -1.0),
+    target: 'hull',
+    title: 'Twin-Plate Skeleton',
+    desc: 'Open-frame design with C-channel cross-bracing balances rigidity with reduced drag.'
+  },
+  {
+    offset: new THREE.Vector3(0.2, 1.44, -0.84),
+    target: 'hull',
+    title: 'Top-Mount Architecture',
+    desc: 'Buoyancy tubes positioned above core hull for stable ballast and payload integration.'
+  },
+  {
+    offset: new THREE.Vector3(-0.45, 0.28, 1.35),
+    target: 'hull',
+    title: 'Forward Profile',
+    desc: 'Streamlined front with viewport and lighting for navigation and target acquisition.'
+  },
+  {
+    offset: new THREE.Vector3(0.9, 0.36, -0.78),
+    target: 'core',
+    title: 'Pressure Enclosure',
+    desc: '280 mm clear acrylic tube protects Pixhawk, compute, and power systems.'
+  },
+  {
+    offset: new THREE.Vector3(-0.9, 0.3, -0.8),
+    target: 'thruster',
+    title: 'U2_Mini Propulsion',
+    desc: 'Brushless thruster pods deliver precise thrust for station-keeping and control.'
+  },
+  {
+    offset: new THREE.Vector3(0.88, 0.34, 0.83),
+    target: 'cover',
+    title: 'Corner Protection',
+    desc: 'Angled guards shield thrusters from collision while maintaining water flow.'
+  },
+  {
+    offset: new THREE.Vector3(-0.88, 0.2, 0.88),
+    target: 'sensor',
+    title: 'Internal Sensing',
+    desc: 'Hall Sensor and perception modules inside hull for environmental data.'
+  },
 ];
 const brollTargetCenters = new Map();
 const BROLL_SHOT_RADII = BROLL_SHOTS.map((shot) => shot.offset.length());
@@ -1078,6 +1127,13 @@ function onScrollUpdate() {
     hudChapter.textContent = chapterSections[current].dataset.chapterName || '';
     railItems.forEach((el, idx) => el.classList.toggle('is-active', idx === current));
     indexLinks.forEach((el, idx) => el.classList.toggle('is-active', idx === current));
+  }
+
+  // Team showcase: map section scroll progress to a snapped member index
+  if (teamSectionEl && teamMemberEls.length) {
+    const tp = sectionProgress(teamSectionEl);
+    teamTargetIdx = clamp(Math.round(tp * (teamMemberEls.length - 1)), 0, teamMemberEls.length - 1);
+    teamHintEl?.classList.toggle('is-hidden', tp > 0.02);
   }
 
   // Dim 3D stage behind any solid editorial section
@@ -1187,6 +1243,7 @@ window.addEventListener('resize', () => {
   camera.aspect = window.innerWidth / window.innerHeight;
   camera.updateProjectionMatrix();
   renderer.setSize(window.innerWidth, window.innerHeight, false);
+  measureTeamStep();
   onScrollUpdate();
 });
 
@@ -1520,6 +1577,32 @@ tabButtons.forEach((btn) => {
   });
 });
 
+// ---------------- Team member horizontal scroll ----------------
+let teamStep = 0;
+let teamX = 0;
+let teamTargetIdx = 0;
+let teamActiveIdx = -1;
+
+function measureTeamStep() {
+  teamStep = teamMemberEls.length > 1
+    ? teamMemberEls[1].offsetLeft - teamMemberEls[0].offsetLeft
+    : 0;
+}
+
+teamDotEls.forEach((dot) => {
+  dot.addEventListener('click', () => {
+    if (!teamSectionEl || teamMemberEls.length < 2) return;
+    const i = Number(dot.dataset.member);
+    const range = Math.max(0, teamSectionEl.offsetHeight - window.innerHeight);
+    const top = teamSectionEl.getBoundingClientRect().top + window.scrollY;
+    const y = top + (i / (teamMemberEls.length - 1)) * range;
+    if (lenis) lenis.scrollTo(y, { duration: 1.4 });
+    else window.scrollTo({ top: y, behavior: 'smooth' });
+  });
+});
+
+measureTeamStep();
+
 // ---------------- Animation Loop ----------------
 let lastTime = performance.now();
 let prevCoreFade = -1;
@@ -1530,6 +1613,25 @@ function tick(now) {
   lastTime = now;
 
   if (lenis) lenis.raf(now);
+
+  // Team member track: glide toward the snapped member position
+  if (teamTrackEl && teamMemberEls.length && teamStep > 0) {
+    const targetX = -teamTargetIdx * teamStep;
+    const k = reduceMotion ? 1 : 1 - Math.pow(0.0009, dt);
+    teamX += (targetX - teamX) * k;
+    if (Math.abs(targetX - teamX) < 0.1) teamX = targetX;
+    teamTrackEl.style.transform = `translate3d(${teamX}px,0,0)`;
+    if (teamTargetIdx !== teamActiveIdx) {
+      teamActiveIdx = teamTargetIdx;
+      teamMemberEls.forEach((m, i) => m.classList.toggle('is-active', i === teamActiveIdx));
+      teamDotEls.forEach((d, i) => {
+        const on = i === teamActiveIdx;
+        d.classList.toggle('is-active', on);
+        d.setAttribute('aria-current', on ? 'true' : 'false');
+      });
+      if (teamCounterEl) teamCounterEl.textContent = String(teamActiveIdx + 1).padStart(2, '0');
+    }
+  }
 
   // Subtle buoyancy float
   const tSec = now * 0.001;
@@ -1601,11 +1703,17 @@ function tick(now) {
     if (!reduceMotion) brollCameraTarget.y += Math.sin(now * 0.00032 + 0.8) * 0.012;
     if (shotIndex !== lastBrollShot) {
       lastBrollShot = shotIndex;
-      if (brollFlashEl) {
-        brollFlashEl.classList.remove('is-playing');
-        void brollFlashEl.offsetWidth;
-        brollFlashEl.classList.add('is-playing');
+      // Update feature callout
+      if (brollFeatureEl && brollFeatureNum && brollFeatureTitle && brollFeatureDesc) {
+        const shot = BROLL_SHOTS[shotIndex];
+        brollFeatureNum.textContent = `0${shotIndex + 1}`;
+        brollFeatureTitle.textContent = shot.title;
+        brollFeatureDesc.textContent = shot.desc;
       }
+      // Update shot indicators
+      brollShotIndicators.forEach((el, idx) => {
+        el.classList.toggle('is-active', idx === shotIndex);
+      });
     }
     const camLerp = reduceMotion ? 1 : 1 - Math.pow(0.0008, dt);
     brollCameraDestination.copy(modelCoreCenter).add(brollCameraOffset);

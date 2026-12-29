@@ -10,7 +10,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css?v=14">
+  <link rel="stylesheet" href="styles.css?v=15">
   <script type="importmap">
     {
       "imports": {
@@ -328,68 +328,124 @@
       </div>
     </section>
 
-    <!-- Team profiles: large photo slots and temporary roles for the six-member team -->
-    <section class="surface-section surface-section--alt team-section" id="team" aria-labelledby="team-title">
-      <div class="section-inner">
-        <div class="team-section__head">
+    <!-- Meet the team: scroll-driven horizontal member showcase -->
+    <section class="chapter-scroll chapter-scroll--team" id="team" aria-labelledby="team-title">
+      <div class="chapter-sticky team-sticky">
+        <header class="team-head">
           <div>
-            <p class="eyebrow"><span class="sq sq--teal" aria-hidden="true"></span>Our crew · six people</p>
-            <h2 class="display-lg" id="team-title">Built by a team.<br>Made for the deep.</h2>
+            <p class="eyebrow"><span class="sq sq--teal" aria-hidden="true"></span>Crew · six people</p>
+            <h2 class="display-md" id="team-title">Built by a team.<br>Made for the deep.</h2>
           </div>
-          <p class="team-section__note">Meet the people building MACE ROV. Photo spaces are ready for the team portraits; names and final roles can be added from the team details Markdown file.</p>
+          <p class="team-head__note">Meet the people designing, building and testing MACE ROV — scroll to meet each member.</p>
+        </header>
+
+        <div class="team-viewport">
+          <div class="team-track">
+            <article class="team-member">
+              <div class="team-member__media">
+                <div class="team-photo-frame"><img src="assets/team/unassigned/upload-a.jpg" alt="Madhav K. Anil portrait" loading="lazy"><span class="team-photo-frame__label">Madhav K. Anil · MACE-01</span></div>
+              </div>
+              <div class="team-member__info">
+                <p class="team-member__num"><span class="team-member__index">01</span><span class="team-member__total">/ 06</span></p>
+                <h3 class="team-member__name">Madhav K. Anil</h3>
+                <p class="team-member__title">Lead</p>
+
+                <blockquote class="team-member__quote">
+                  <span class="team-member__tag">MACE-01</span>
+                  <p class="team-member__line">"Systems talk. I make them agree."</p>
+                </blockquote>
+              </div>
+            </article>
+            <article class="team-member">
+              <div class="team-member__media">
+                <div class="team-photo-frame"><img src="assets/team/unassigned/upload-f.jpg" alt="Abhinav K. M. portrait" loading="lazy"><span class="team-photo-frame__label">Abhinav K. M. · MACE-02</span></div>
+              </div>
+              <div class="team-member__info">
+                <p class="team-member__num"><span class="team-member__index">02</span><span class="team-member__total">/ 06</span></p>
+                <h3 class="team-member__name">Abhinav K. M.</h3>
+                <p class="team-member__title">Co-Lead</p>
+
+                <blockquote class="team-member__quote">
+                  <span class="team-member__tag">MACE-02</span>
+                  <p class="team-member__line">"Drawn on paper. Built for pressure."</p>
+                </blockquote>
+              </div>
+            </article>
+            <article class="team-member">
+              <div class="team-member__media">
+                <div class="team-photo-frame"><img src="assets/team/unassigned/upload-e.jpg" alt="Abhinav S. R. portrait" loading="lazy"><span class="team-photo-frame__label">Abhinav S. R. · MACE-03</span></div>
+              </div>
+              <div class="team-member__info">
+                <p class="team-member__num"><span class="team-member__index">03</span><span class="team-member__total">/ 06</span></p>
+                <h3 class="team-member__name">Abhinav S. R.</h3>
+
+
+                <blockquote class="team-member__quote">
+                  <span class="team-member__tag">MACE-03</span>
+                  <p class="team-member__line">"The deep is dark. I teach it to see."</p>
+                </blockquote>
+              </div>
+            </article>
+            <article class="team-member">
+              <div class="team-member__media">
+                <div class="team-photo-frame"><img src="assets/team/unassigned/upload-d.jpg" alt="Amal Narayan K. portrait" loading="lazy"><span class="team-photo-frame__label">Amal Narayan K. · MACE-04</span></div>
+              </div>
+              <div class="team-member__info">
+                <p class="team-member__num"><span class="team-member__index">04</span><span class="team-member__total">/ 06</span></p>
+                <h3 class="team-member__name">Amal Narayan K.</h3>
+
+
+                <blockquote class="team-member__quote">
+                  <span class="team-member__tag">MACE-04</span>
+                  <p class="team-member__line">"Right parts. Right place. Right time."</p>
+                </blockquote>
+              </div>
+            </article>
+            <article class="team-member">
+              <div class="team-member__media">
+                <div class="team-photo-frame"><img src="assets/team/unassigned/upload-c.jpg" alt="Kalyani B. portrait" loading="lazy"><span class="team-photo-frame__label">Kalyani B. · MACE-05</span></div>
+              </div>
+              <div class="team-member__info">
+                <p class="team-member__num"><span class="team-member__index">05</span><span class="team-member__total">/ 06</span></p>
+                <h3 class="team-member__name">Kalyani B.</h3>
+
+
+                <blockquote class="team-member__quote">
+                  <span class="team-member__tag">MACE-05</span>
+                  <p class="team-member__line">"Details don't slip on my watch."</p>
+                </blockquote>
+              </div>
+            </article>
+            <article class="team-member">
+              <div class="team-member__media">
+                <div class="team-photo-frame"><img src="assets/team/unassigned/upload-b.jpg" alt="Gouri S. Prakash portrait" loading="lazy"><span class="team-photo-frame__label">Gouri S. Prakash · MACE-06</span></div>
+              </div>
+              <div class="team-member__info">
+                <p class="team-member__num"><span class="team-member__index">06</span><span class="team-member__total">/ 06</span></p>
+                <h3 class="team-member__name">Gouri S. Prakash</h3>
+
+
+                <blockquote class="team-member__quote">
+                  <span class="team-member__tag">MACE-06</span>
+                  <p class="team-member__line">"The mission speaks. I make it heard."</p>
+                </blockquote>
+              </div>
+            </article>
+          </div>
         </div>
 
-        <div class="team-carousel" aria-label="Team photos, upload order not assigned">
-          <div class="team-carousel__controls" role="radiogroup" aria-label="Choose a photo">
-            <input class="team-carousel__input sr-only" type="radio" name="team-photo" id="team-photo-a" checked><label for="team-photo-a">Photo A</label>
-            <input class="team-carousel__input sr-only" type="radio" name="team-photo" id="team-photo-b"><label for="team-photo-b">Photo B</label>
-            <input class="team-carousel__input sr-only" type="radio" name="team-photo" id="team-photo-c"><label for="team-photo-c">Photo C</label>
-            <input class="team-carousel__input sr-only" type="radio" name="team-photo" id="team-photo-d"><label for="team-photo-d">Photo D</label>
-            <input class="team-carousel__input sr-only" type="radio" name="team-photo" id="team-photo-e"><label for="team-photo-e">Photo E</label>
-            <input class="team-carousel__input sr-only" type="radio" name="team-photo" id="team-photo-f"><label for="team-photo-f">Photo F</label>
+        <footer class="team-progress">
+          <div class="team-dots" role="group" aria-label="Choose team member">
+            <button type="button" class="team-dot is-active" data-member="0" aria-label="Team member 01"></button>
+            <button type="button" class="team-dot" data-member="1" aria-label="Team member 02"></button>
+            <button type="button" class="team-dot" data-member="2" aria-label="Team member 03"></button>
+            <button type="button" class="team-dot" data-member="3" aria-label="Team member 04"></button>
+            <button type="button" class="team-dot" data-member="4" aria-label="Team member 05"></button>
+            <button type="button" class="team-dot" data-member="5" aria-label="Team member 06"></button>
           </div>
-
-          <div class="team-carousel__viewport">
-            <div class="team-carousel__track">
-              <figure class="team-photo-slide team-photo-slide--a">
-                <div class="team-photo-frame"><img src="assets/team/unassigned/upload-a.jpg" alt="Team portrait A, teammate order not assigned"><span class="team-photo-frame__label">Upload A · order pending</span></div>
-                <figcaption class="team-photo-copy"><p class="eyebrow">Portrait A · unassigned</p><h3>Teammate order pending</h3><p>This photo is prepared for the site. Its teammate and role will be matched after you set the order.</p></figcaption>
-              </figure>
-              <figure class="team-photo-slide team-photo-slide--b">
-                <div class="team-photo-frame"><img src="assets/team/unassigned/upload-b.jpg" alt="Team portrait B, teammate order not assigned"><span class="team-photo-frame__label">Upload B · order pending</span></div>
-                <figcaption class="team-photo-copy"><p class="eyebrow">Portrait B · unassigned</p><h3>Teammate order pending</h3><p>This photo is prepared for the site. Its teammate and role will be matched after you set the order.</p></figcaption>
-              </figure>
-              <figure class="team-photo-slide team-photo-slide--c">
-                <div class="team-photo-frame"><img src="assets/team/unassigned/upload-c.jpg" alt="Team portrait C, teammate order not assigned"><span class="team-photo-frame__label">Upload C · order pending</span></div>
-                <figcaption class="team-photo-copy"><p class="eyebrow">Portrait C · unassigned</p><h3>Teammate order pending</h3><p>This photo is prepared for the site. Its teammate and role will be matched after you set the order.</p></figcaption>
-              </figure>
-              <figure class="team-photo-slide team-photo-slide--d">
-                <div class="team-photo-frame"><img src="assets/team/unassigned/upload-d.jpg" alt="Team portrait D, teammate order not assigned"><span class="team-photo-frame__label">Upload D · order pending</span></div>
-                <figcaption class="team-photo-copy"><p class="eyebrow">Portrait D · unassigned</p><h3>Teammate order pending</h3><p>This photo is prepared for the site. Its teammate and role will be matched after you set the order.</p></figcaption>
-              </figure>
-              <figure class="team-photo-slide team-photo-slide--e">
-                <div class="team-photo-frame"><img src="assets/team/unassigned/upload-e.jpg" alt="Team portrait E, teammate order not assigned"><span class="team-photo-frame__label">Upload E · order pending</span></div>
-                <figcaption class="team-photo-copy"><p class="eyebrow">Portrait E · unassigned</p><h3>Teammate order pending</h3><p>This photo is prepared for the site. Its teammate and role will be matched after you set the order.</p></figcaption>
-              </figure>
-              <figure class="team-photo-slide team-photo-slide--f">
-                <div class="team-photo-frame"><img src="assets/team/unassigned/upload-f.jpg" alt="Team portrait F, teammate order not assigned"><span class="team-photo-frame__label">Upload F · order pending</span></div>
-                <figcaption class="team-photo-copy"><p class="eyebrow">Portrait F · unassigned</p><h3>Teammate order pending</h3><p>This photo is prepared for the site. Its teammate and role will be matched after you set the order.</p></figcaption>
-              </figure>
-            </div>
-          </div>
-        </div>
-
-        <div class="team-roles">
-          <div class="team-roles__head"><p class="eyebrow"><span class="sq" aria-hidden="true"></span>Team roles</p><p>Temporary areas of work; photo-to-role order is still open.</p></div>
-          <ol class="team-roles__list">
-            <li><span>01</span><div><h3>Team Lead &amp; Mission Planning</h3><p>Coordinates team priorities, progress, and mission planning.</p></div></li>
-            <li><span>02</span><div><h3>Mechanical Design &amp; CAD</h3><p>Shapes the frame, pressure enclosure, mounts, and mechanical assembly.</p></div></li>
-            <li><span>03</span><div><h3>Electrical &amp; Power Systems</h3><p>Works on power distribution, wiring, and electrical integration.</p></div></li>
-            <li><span>04</span><div><h3>Controls &amp; Vehicle Integration</h3><p>Connects the controller, thrusters, and vehicle motion systems.</p></div></li>
-            <li><span>05</span><div><h3>Autonomy &amp; Perception</h3><p>Builds the software path from sensing to mission decisions.</p></div></li>
-            <li><span>06</span><div><h3>Testing &amp; Operations</h3><p>Organizes pool trials, checklists, and system validation.</p></div></li>
-          </ol>
-        </div>
+          <p class="team-counter"><span id="team-counter">01</span><span class="team-counter__total">/ 06</span></p>
+          <p class="team-scroll-hint" id="team-scroll-hint">Scroll — each member takes the stage</p>
+        </footer>
       </div>
     </section>
 
@@ -877,6 +933,6 @@
     </div>
   </footer>
 
-  <script type="module" src="app.js?v=49"></script>
+  <script type="module" src="app.js?v=50"></script>
 </body>
 </html>
