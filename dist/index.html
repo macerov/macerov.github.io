@@ -10,7 +10,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css?v=12">
+  <link rel="stylesheet" href="styles.css?v=13">
   <script type="importmap">
     {
       "imports": {
@@ -56,6 +56,7 @@
     <nav class="site-nav" aria-label="Primary">
       <ul>
         <li><a href="#mission">Mission</a></li>
+        <li><a href="#team">Team</a></li>
         <li><a href="#propulsion">Propulsion</a></li>
         <li><a href="#exploded">Architecture</a></li>
         <li><a href="#electronics">Systems</a></li>
@@ -112,6 +113,7 @@
           <li><a href="#evolution" data-chapter="8" data-preview="0"><span class="index__num">09</span><span class="index__text"><span class="index__name">Design evolution</span><span class="index__hint">Iterations V01 → V04</span></span><span class="index__here">You are here</span><span class="index__arrow" aria-hidden="true">→</span></a></li>
           <li><a href="#specs" data-chapter="9" data-preview="3"><span class="index__num">10</span><span class="index__text"><span class="index__name">Specs &amp; SAUVC</span><span class="index__hint">Verified CAD &amp; compliance matrix</span></span><span class="index__here">You are here</span><span class="index__arrow" aria-hidden="true">→</span></a></li>
           <li><a href="#broll" data-chapter="10" data-preview="3"><span class="index__num">11</span><span class="index__text"><span class="index__name">Cinematic B-roll</span><span class="index__hint">Subsea camera pass of the MACE ROV</span></span><span class="index__here">You are here</span><span class="index__arrow" aria-hidden="true">→</span></a></li>
+          <li class="index__team-link"><a href="#team" data-preview="3" data-close-nav><span class="index__num">TEAM</span><span class="index__text"><span class="index__name">Meet the team</span><span class="index__hint">Six people behind MACE ROV</span></span><span class="index__arrow" aria-hidden="true">→</span></a></li>
         </ol>
 
         <figure class="index__preview" aria-hidden="true">
@@ -323,6 +325,71 @@
         <p class="honesty-note">
           <strong>Rulebook verification note:</strong> Exact SAUVC task descriptions, scoring rules, vehicle envelope limits, voltage restrictions, and participation year will be published here only after verification against the current official SAUVC rulebook PDF.
         </p>
+      </div>
+    </section>
+
+    <!-- Team profiles: large photo slots and temporary roles for the six-member team -->
+    <section class="surface-section surface-section--alt team-section" id="team" aria-labelledby="team-title">
+      <div class="section-inner">
+        <div class="team-section__head">
+          <div>
+            <p class="eyebrow"><span class="sq sq--teal" aria-hidden="true"></span>Our crew · six people</p>
+            <h2 class="display-lg" id="team-title">Built by a team.<br>Made for the deep.</h2>
+          </div>
+          <p class="team-section__note">Meet the people building MACE ROV. Photos A–F are shown in upload order for review; they will be matched to names and roles after you set the order.</p>
+        </div>
+
+        <div class="team-carousel" aria-label="Team photos, upload order not assigned">
+          <div class="team-carousel__controls" role="radiogroup" aria-label="Choose a photo">
+            <input class="team-carousel__input sr-only" type="radio" name="team-photo" id="team-photo-a" checked><label for="team-photo-a">Photo A</label>
+            <input class="team-carousel__input sr-only" type="radio" name="team-photo" id="team-photo-b"><label for="team-photo-b">Photo B</label>
+            <input class="team-carousel__input sr-only" type="radio" name="team-photo" id="team-photo-c"><label for="team-photo-c">Photo C</label>
+            <input class="team-carousel__input sr-only" type="radio" name="team-photo" id="team-photo-d"><label for="team-photo-d">Photo D</label>
+            <input class="team-carousel__input sr-only" type="radio" name="team-photo" id="team-photo-e"><label for="team-photo-e">Photo E</label>
+            <input class="team-carousel__input sr-only" type="radio" name="team-photo" id="team-photo-f"><label for="team-photo-f">Photo F</label>
+          </div>
+
+          <div class="team-carousel__viewport">
+            <div class="team-carousel__track">
+              <figure class="team-photo-slide team-photo-slide--a">
+                <div class="team-photo-frame"><img src="assets/team/unassigned/upload-a.jpg" alt="Team portrait A, teammate order not assigned"><span class="team-photo-frame__label">Upload A · order pending</span></div>
+                <figcaption class="team-photo-copy"><p class="eyebrow">Portrait A · unassigned</p><h3>Teammate order pending</h3><p>This photo is prepared for the site. Its teammate and role will be matched after you set the order.</p></figcaption>
+              </figure>
+              <figure class="team-photo-slide team-photo-slide--b">
+                <div class="team-photo-frame"><img src="assets/team/unassigned/upload-b.jpg" alt="Team portrait B, teammate order not assigned"><span class="team-photo-frame__label">Upload B · order pending</span></div>
+                <figcaption class="team-photo-copy"><p class="eyebrow">Portrait B · unassigned</p><h3>Teammate order pending</h3><p>This photo is prepared for the site. Its teammate and role will be matched after you set the order.</p></figcaption>
+              </figure>
+              <figure class="team-photo-slide team-photo-slide--c">
+                <div class="team-photo-frame"><img src="assets/team/unassigned/upload-c.jpg" alt="Team portrait C, teammate order not assigned"><span class="team-photo-frame__label">Upload C · order pending</span></div>
+                <figcaption class="team-photo-copy"><p class="eyebrow">Portrait C · unassigned</p><h3>Teammate order pending</h3><p>This photo is prepared for the site. Its teammate and role will be matched after you set the order.</p></figcaption>
+              </figure>
+              <figure class="team-photo-slide team-photo-slide--d">
+                <div class="team-photo-frame"><img src="assets/team/unassigned/upload-d.jpg" alt="Team portrait D, teammate order not assigned"><span class="team-photo-frame__label">Upload D · order pending</span></div>
+                <figcaption class="team-photo-copy"><p class="eyebrow">Portrait D · unassigned</p><h3>Teammate order pending</h3><p>This photo is prepared for the site. Its teammate and role will be matched after you set the order.</p></figcaption>
+              </figure>
+              <figure class="team-photo-slide team-photo-slide--e">
+                <div class="team-photo-frame"><img src="assets/team/unassigned/upload-e.jpg" alt="Team portrait E, teammate order not assigned"><span class="team-photo-frame__label">Upload E · order pending</span></div>
+                <figcaption class="team-photo-copy"><p class="eyebrow">Portrait E · unassigned</p><h3>Teammate order pending</h3><p>This photo is prepared for the site. Its teammate and role will be matched after you set the order.</p></figcaption>
+              </figure>
+              <figure class="team-photo-slide team-photo-slide--f">
+                <div class="team-photo-frame"><img src="assets/team/unassigned/upload-f.jpg" alt="Team portrait F, teammate order not assigned"><span class="team-photo-frame__label">Upload F · order pending</span></div>
+                <figcaption class="team-photo-copy"><p class="eyebrow">Portrait F · unassigned</p><h3>Teammate order pending</h3><p>This photo is prepared for the site. Its teammate and role will be matched after you set the order.</p></figcaption>
+              </figure>
+            </div>
+          </div>
+        </div>
+
+        <div class="team-roles">
+          <div class="team-roles__head"><p class="eyebrow"><span class="sq" aria-hidden="true"></span>Team roles</p><p>Temporary areas of work; photo-to-role order is still open.</p></div>
+          <ol class="team-roles__list">
+            <li><span>01</span><div><h3>Team Lead &amp; Mission Planning</h3><p>Coordinates team priorities, progress, and mission planning.</p></div></li>
+            <li><span>02</span><div><h3>Mechanical Design &amp; CAD</h3><p>Shapes the frame, pressure enclosure, mounts, and mechanical assembly.</p></div></li>
+            <li><span>03</span><div><h3>Electrical &amp; Power Systems</h3><p>Works on power distribution, wiring, and electrical integration.</p></div></li>
+            <li><span>04</span><div><h3>Controls &amp; Vehicle Integration</h3><p>Connects the controller, thrusters, and vehicle motion systems.</p></div></li>
+            <li><span>05</span><div><h3>Autonomy &amp; Perception</h3><p>Builds the software path from sensing to mission decisions.</p></div></li>
+            <li><span>06</span><div><h3>Testing &amp; Operations</h3><p>Organizes pool trials, checklists, and system validation.</p></div></li>
+          </ol>
+        </div>
       </div>
     </section>
 
@@ -778,6 +845,6 @@
     </div>
   </footer>
 
-  <script type="module" src="app.js?v=48"></script>
+  <script type="module" src="app.js?v=49"></script>
 </body>
 </html>
