@@ -26,7 +26,7 @@ Names below are the short public-facing labels for the final model. Counts are b
 
 ## Updating the 3D model
 
-The viewer downloads `assets/models/rov.glb.gz`, expands it in the browser, and parses the GLB. It preserves all 1,853,991 source triangles and adds one mirrored instance of the existing C-channel geometry to fill the missing corner, for 1,854,019 rendered triangles in 175 draw parts. The viewer rotates the STEP export's Z-up axes into Three.js Y-up so the vehicle sits upright. When a replacement GLB is available:
+The viewer downloads `assets/models/rov.glb.gz`, expands it in the browser, and parses the GLB. The mesh is simplified from 1,853,991 source triangles with a 0.15 mm surface-error limit, and includes one mirrored instance of the existing C-channel geometry to fill the missing corner, for 366,020 rendered triangles in 175 draw parts. The viewer rotates the STEP export's Z-up axes into Three.js Y-up so the vehicle sits upright. When a replacement GLB is available:
 
 1. Keep a backup of the current model.
 2. Replace `assets/models/rov.glb` with the final exported file.

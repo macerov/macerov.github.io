@@ -87,10 +87,10 @@ const btnClosePartInfo = document.getElementById('btn-close-part-info');
 let lenis = null;
 if (!reduceMotion && typeof window.Lenis === 'function') {
   lenis = new window.Lenis({
-    duration: 1.1,
+    duration: 0.95,
     easing: (t) => 1 - Math.pow(1 - t, 3),
     smoothWheel: true,
-    wheelMultiplier: 0.9,
+    wheelMultiplier: 1.0,
     touchMultiplier: 1.0,
   });
   // Handle anchor links smoothly through Lenis
@@ -635,11 +635,13 @@ const explodeEntries = []; // { node, origLocal, worldDir, offsetMag, delay, par
 const meshMeta = new Map(); // mesh.uuid -> { origMat, origColor, isAcrylic, isOuter, label }
 const pickableMeshes = [];
 const calloutAnchors = {}; // key -> THREE.Object3D
+const calloutCenterLocal = new Map(); // Object3D -> bbox center in its local space
 
 let isInspecting = false;
 let isSubsea = false;
 let modelSpinEnabled = !reduceMotion;
 let modelSpinAngle = 0;
+let prevScrollY = window.scrollY;
 btnAutoRotate.classList.toggle('is-active', modelSpinEnabled);
 btnAutoRotate.setAttribute('aria-pressed', String(modelSpinEnabled));
 let currentRenderMode = 'solid';
@@ -701,8 +703,6 @@ function tuneMaterial(mat, isAcrylic = false) {
     roughness: 0.055,
     clearcoat: 1.0,
     clearcoatRoughness: 0.04,
-    transmission: 0.72,
-    thickness: 0.01,
     transparent: true,
     opacity: 0.26,
     depthWrite: false,
@@ -763,7 +763,7 @@ const showModelError = (err) => {
   introStatus.textContent = 'Could not load optimized model — serve via local HTTP server.';
 };
 
-fetch('assets/models/rov.glb.gz')
+fetch('assets/models/rov.glb.gz?v=2')
   .then((response) => {
     if (!response.ok) throw new Error(`Model request failed (${response.status})`);
     if (!window.DecompressionStream) throw new Error('This browser cannot decode the compressed model.');
@@ -950,45 +950,35 @@ function applyMaterialMode(mode, coreFade = 0) {
     const mat = meta.mesh.material;
     const prevTrans = mat.transparent;
 
-    if (mode === 'wireframe') {
-      mat.wireframe = true;
-      mat.transparent = true;
-      mat.opacity = meta.isAcrylic ? 0.25 : 0.72;
-      mat.depthWrite = false;
-      mat.color.setHex(meta.isAcrylic ? 0x38bdf8 : meta.isOuter ? 0x7dd3fc : 0x2dd4bf);
-    } else {
-      mat.wireframe = false;
-      mat.color.copy(meta.origColor);
-
-      if (mode === 'xray') {
-        if (meta.isAcrylic) {
-          mat.transparent = true;
-          mat.opacity = 0.08;
-          mat.depthWrite = false;
-        } else if (meta.isOuter) {
-          mat.transparent = true;
-          mat.opacity = 0.22;
-          mat.depthWrite = false;
-        } else {
-          mat.transparent = false;
-          mat.opacity = 1.0;
-          mat.depthWrite = true;
-        }
+    mat.color.copy(meta.origColor);
+    if (mode === 'xray') {
+      if (meta.isAcrylic) {
+        mat.transparent = true;
+        mat.opacity = 0.08;
+        mat.depthWrite = false;
+      } else if (meta.isOuter) {
+        mat.transparent = true;
+        mat.opacity = 0.22;
+        mat.depthWrite = false;
       } else {
-        // Solid mode (with subtle outer fade during Pressure Core chapter)
-        if (meta.isAcrylic) {
-          mat.transparent = true;
-          mat.opacity = lerp(meta.origOpacity, 0.14, coreFade);
-          mat.depthWrite = false;
-        } else if (meta.isOuter && coreFade > 0.01) {
-          mat.transparent = true;
-          mat.opacity = lerp(1.0, 0.28, coreFade);
-          mat.depthWrite = coreFade < 0.2;
-        } else {
-          mat.transparent = meta.origTransparent;
-          mat.opacity = meta.origOpacity;
-          mat.depthWrite = meta.origDepthWrite;
-        }
+        mat.transparent = false;
+        mat.opacity = 1.0;
+        mat.depthWrite = true;
+      }
+    } else {
+      // Solid mode (with subtle outer fade during Pressure Core chapter)
+      if (meta.isAcrylic) {
+        mat.transparent = true;
+        mat.opacity = lerp(meta.origOpacity, 0.14, coreFade);
+        mat.depthWrite = false;
+      } else if (meta.isOuter && coreFade > 0.01) {
+        mat.transparent = true;
+        mat.opacity = lerp(1.0, 0.28, coreFade);
+        mat.depthWrite = coreFade < 0.2;
+      } else {
+        mat.transparent = meta.origTransparent;
+        mat.opacity = meta.origOpacity;
+        mat.depthWrite = meta.origDepthWrite;
       }
     }
 
@@ -1237,8 +1227,10 @@ function onScrollUpdate() {
   currentCoreReveal = coreFade;
 }
 
-window.addEventListener('scroll', onScrollUpdate, { passive: true });
+let scrollDirty = true;
+window.addEventListener('scroll', () => { scrollDirty = true; }, { passive: true });
 window.addEventListener('resize', () => {
+  scrollDirty = true;
   camera.fov = window.innerWidth < 720 ? 44 : 38;
   camera.aspect = window.innerWidth / window.innerHeight;
   camera.updateProjectionMatrix();
@@ -1270,7 +1262,6 @@ function updateCallouts() {
 
   const w = window.innerWidth;
   const h = window.innerHeight;
-  const box = new THREE.Box3();
 
   Object.entries(calloutEls).forEach(([key, el]) => {
     if (!el) return;
@@ -1279,8 +1270,13 @@ function updateCallouts() {
     el.classList.toggle('is-visible', vis);
     if (!vis) return;
 
-    box.setFromObject(anchor);
-    box.getCenter(projVec);
+    let lc = calloutCenterLocal.get(anchor);
+    if (!lc) {
+      anchor.updateWorldMatrix(true, false);
+      lc = anchor.worldToLocal(new THREE.Box3().setFromObject(anchor).getCenter(new THREE.Vector3()));
+      calloutCenterLocal.set(anchor, lc);
+    }
+    projVec.copy(lc).applyMatrix4(anchor.matrixWorld);
     projVec.project(camera);
     if (projVec.z > 1) {
       el.classList.remove('is-visible');
@@ -1606,6 +1602,9 @@ measureTeamStep();
 // ---------------- Animation Loop ----------------
 let lastTime = performance.now();
 let prevCoreFade = -1;
+let lastDimmedRender = -Infinity;
+let pendingScrollYaw = 0;
+const swayedCamPos = new THREE.Vector3();
 
 function tick(now) {
   requestAnimationFrame(tick);
@@ -1613,6 +1612,10 @@ function tick(now) {
   lastTime = now;
 
   if (lenis) lenis.raf(now);
+  if (scrollDirty) {
+    scrollDirty = false;
+    onScrollUpdate();
+  }
 
   // Team member track: glide toward the snapped member position
   if (teamTrackEl && teamMemberEls.length && teamStep > 0) {
@@ -1633,14 +1636,23 @@ function tick(now) {
     }
   }
 
-  // Subtle buoyancy float
+  // Ambient model motion — cheap, keeps the dimmed backdrop alive too
   const tSec = now * 0.001;
   if (rovRoot && !reduceMotion) {
     const floatAmp = isInspecting ? 0.0025 : 0.005;
     rovPivot.position.y = Math.sin(tSec * 1.15) * floatAmp;
     rovPivot.rotation.z = Math.sin(tSec * 0.72) * 0.01;
   }
-  if (modelSpinEnabled && !reduceMotion) modelSpinAngle = (modelSpinAngle + dt * Math.PI * 2 / 60) % (Math.PI * 2);
+  const dyScroll = window.scrollY - prevScrollY;
+  prevScrollY = window.scrollY;
+  if (modelSpinEnabled && !reduceMotion) {
+    // Ambient rev + scroll-coupled yaw: the vehicle turns while the page moves,
+    // so no chapter ever looks frozen — including dimmed backdrops
+    pendingScrollYaw = clamp(pendingScrollYaw + dyScroll * 0.00035, -0.6, 0.6);
+    const yawStep = pendingScrollYaw * (1 - Math.exp(-dt * 7));
+    pendingScrollYaw -= yawStep;
+    modelSpinAngle = (modelSpinAngle + dt * Math.PI * 2 / 60 + yawStep) % (Math.PI * 2);
+  }
   rovPivot.rotation.y = modelSpinAngle;
   updateAuvLights(dt);
   updateThrusters(dt);
@@ -1722,13 +1734,21 @@ function tick(now) {
     camera.lookAt(controls.target);
   } else {
     const camLerp = reduceMotion ? 1 : 1 - Math.pow(0.0008, dt);
-    camera.position.lerp(desiredCamPos, camLerp);
+    swayedCamPos.copy(desiredCamPos);
+    if (!reduceMotion) {
+      swayedCamPos.x += Math.sin(now * 0.00042) * 0.03;
+      swayedCamPos.y += Math.sin(now * 0.00057 + 1.7) * 0.02;
+    }
+    camera.position.lerp(swayedCamPos, camLerp);
     controls.target.lerp(desiredTarget, camLerp);
     camera.lookAt(controls.target);
   }
 
-  // Skip heavy render when completely covered by solid sections
-  if (!stageDimmed || isInspecting) {
+  // Render every frame while visible; throttle to ~30fps while dimmed
+  // so the ghosted backdrop keeps drifting instead of freezing on a stale frame
+  const dimmed = stageDimmed && !isInspecting;
+  if (!dimmed || now - lastDimmedRender > 30) {
+    lastDimmedRender = dimmed ? now : lastDimmedRender;
     renderer.render(scene, camera);
     updateCallouts();
   }
