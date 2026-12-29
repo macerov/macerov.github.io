@@ -10,7 +10,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css?v=12">
+  <link rel="stylesheet" href="styles.css?v=13">
   <script type="importmap">
     {
       "imports": {
@@ -56,6 +56,7 @@
     <nav class="site-nav" aria-label="Primary">
       <ul>
         <li><a href="#mission">Mission</a></li>
+        <li><a href="#team">Team</a></li>
         <li><a href="#propulsion">Propulsion</a></li>
         <li><a href="#exploded">Architecture</a></li>
         <li><a href="#electronics">Systems</a></li>
@@ -326,7 +327,50 @@
       </div>
     </section>
 
-    <!-- Section 03: Vehicle at a Glance -->
+        <!-- Team profiles are temporary placeholders until the team details file is added. -->
+    <div class="team-section" id="team" aria-labelledby="team-title">
+      <div class="team-section__head">
+        <div>
+          <p class="eyebrow"><span class="sq sq--teal" aria-hidden="true"></span>Meet the team · 6 members</p>
+          <h3 id="team-title">The people behind the vehicle.</h3>
+        </div>
+        <p class="team-section__note">Six placeholder profiles for the people building MACE ROV. Names, photos, roles, and bios can be replaced from the team details file.</p>
+      </div>
+      <div class="team-grid">
+        <article class="team-card">
+          <div class="team-card__top"><span class="team-card__number">TEAM MEMBER 01</span><span class="team-card__placeholder">Placeholder</span></div>
+          <h4>Team Lead &amp; Mission Planning</h4>
+          <p>Coordinates the team’s goals, schedule, and mission priorities.</p>
+        </article>
+        <article class="team-card">
+          <div class="team-card__top"><span class="team-card__number">TEAM MEMBER 02</span><span class="team-card__placeholder">Placeholder</span></div>
+          <h4>Mechanical Design &amp; CAD</h4>
+          <p>Shapes the frame, enclosure, mounts, and mechanical assembly.</p>
+        </article>
+        <article class="team-card">
+          <div class="team-card__top"><span class="team-card__number">TEAM MEMBER 03</span><span class="team-card__placeholder">Placeholder</span></div>
+          <h4>Electrical &amp; Power Systems</h4>
+          <p>Works on power distribution, wiring, and electrical integration.</p>
+        </article>
+        <article class="team-card">
+          <div class="team-card__top"><span class="team-card__number">TEAM MEMBER 04</span><span class="team-card__placeholder">Placeholder</span></div>
+          <h4>Controls &amp; Vehicle Integration</h4>
+          <p>Connects the controller, thrusters, and vehicle motion systems.</p>
+        </article>
+        <article class="team-card">
+          <div class="team-card__top"><span class="team-card__number">TEAM MEMBER 05</span><span class="team-card__placeholder">Placeholder</span></div>
+          <h4>Autonomy &amp; Perception</h4>
+          <p>Develops the software path from sensing to mission decisions.</p>
+        </article>
+        <article class="team-card">
+          <div class="team-card__top"><span class="team-card__number">TEAM MEMBER 06</span><span class="team-card__placeholder">Placeholder</span></div>
+          <h4>Testing &amp; Operations</h4>
+          <p>Organizes pool trials, checklists, and system validation.</p>
+        </article>
+      </div>
+    </div>
+
+<!-- Section 03: Vehicle at a Glance -->
     <section class="chapter-scroll chapter-scroll--med chapter-scroll--scrim-left" id="glance" data-chapter-idx="2" data-chapter-name="03 / AT A GLANCE">
       <div class="chapter-sticky">
         <div class="chapter-copy" data-reveal style="margin-top:2vh">
