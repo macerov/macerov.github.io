@@ -1812,8 +1812,8 @@ requestAnimationFrame(tick);
 
   const loop = (now) => {
     // Hydrodynamic damping on outer ring (feels like moving through water)
-    rx += (tx - rx) * 0.14;
-    ry += (ty - ry) * 0.14;
+    rx += (tx - rx) * 0.22;
+    ry += (ty - ry) * 0.22;
     dot.style.transform = `translate3d(${tx}px, ${ty}px, 0)`;
     ring.style.transform = `translate3d(${rx.toFixed(2)}px, ${ry.toFixed(2)}px, 0)`;
 
@@ -1840,8 +1840,8 @@ requestAnimationFrame(tick);
           ctx.beginPath();
           ctx.moveTo(p0.x, p0.y);
           ctx.lineTo(p1.x, p1.y);
-          ctx.strokeStyle = `rgba(${rgb}, ${(ease * 0.24).toFixed(3)})`;
-          ctx.lineWidth = 0.6 + ease * 3.0;
+          ctx.strokeStyle = `rgba(${rgb}, ${(ease * 0.32).toFixed(3)})`;
+          ctx.lineWidth = 0.8 + ease * 3.2;
           ctx.stroke();
         }
       }
@@ -1907,10 +1907,13 @@ requestAnimationFrame(tick);
     prevY = ty;
 
     reticle.classList.add('is-visible');
-    isHover = Boolean(e.target?.closest?.('a, button, [role="tab"], input[type="range"], .evo-card'));
+    const target = e.target instanceof Element ? e.target : null;
+    const isTextEntry = Boolean(target?.closest?.('textarea, [contenteditable="true"], input:not([type="button"]):not([type="submit"]):not([type="reset"]):not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]):not([type="file"])'));
+    isHover = Boolean(target?.closest?.('a, button, [role="button"], [role="tab"], [role="switch"], input[type="range"], input[type="checkbox"], input[type="radio"], select, summary, label[for], .evo-card'));
+    reticle.classList.toggle('is-native', isTextEntry);
     reticle.classList.toggle('is-hover', isHover);
 
-    if (ctx && dist > 1.5) {
+    if (ctx && !isTextEntry && dist > 1.5) {
       trail.push({ x: tx, y: ty, t: now });
       if (trail.length > 26) trail.shift();
 
