@@ -2013,6 +2013,10 @@ body { line-height: 1.7; }
 
 @media (hover: hover) and (pointer: fine) {
   .cursor-reticle.is-active { display: block; }
+  html.has-custom-cursor,
+  html.has-custom-cursor * {
+    cursor: none !important;
+  }
 }
 
 .cursor-reticle__dot,

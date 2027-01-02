@@ -1777,6 +1777,7 @@ requestAnimationFrame(tick);
   if (!matchMedia('(hover: hover) and (pointer: fine)').matches) return;
 
   reticle.classList.add('is-active');
+  document.documentElement.classList.add('has-custom-cursor');
   let tx = -100, ty = -100, rx = -100, ry = -100;
   let rafId = 0;
 
