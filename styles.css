@@ -2023,37 +2023,5 @@ body { line-height: 1.7; }
 
 @media (hover: hover) and (pointer: fine) {
   .cursor-wake.is-active { display: block; }
-  .cursor-reticle.is-active { display: none; }
-
-  html.has-custom-cursor,
-  html.has-custom-cursor * {
-    cursor: url("assets/cursors/auv-pointer.svg") 3 2, auto !important;
-  }
-
-  html.has-custom-cursor a,
-  html.has-custom-cursor button,
-  html.has-custom-cursor [role="button"],
-  html.has-custom-cursor [role="tab"],
-  html.has-custom-cursor [role="switch"],
-  html.has-custom-cursor input[type="range"],
-  html.has-custom-cursor input[type="checkbox"],
-  html.has-custom-cursor input[type="radio"],
-  html.has-custom-cursor select,
-  html.has-custom-cursor summary,
-  html.has-custom-cursor label[for] {
-    cursor: pointer !important;
-  }
-
-  html.has-custom-cursor input:not([type="button"]):not([type="submit"]):not([type="reset"]):not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]):not([type="file"]),
-  html.has-custom-cursor textarea,
-  html.has-custom-cursor [contenteditable="true"] {
-    cursor: text !important;
-  }
-
-  html.has-custom-cursor select,
-  html.has-custom-cursor input[type="range"],
-  html.has-custom-cursor input[type="checkbox"],
-  html.has-custom-cursor input[type="radio"] {
-    cursor: pointer !important;
-  }
+  .cursor-reticle { display: none !important; }
 }
