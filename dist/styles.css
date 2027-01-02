@@ -2001,3 +2001,70 @@ body { line-height: 1.7; }
     background: linear-gradient(to top, rgba(8, 14, 22, 0.58) 0%, rgba(8, 14, 22, 0.2) 55%, transparent 100%);
   }
 }
+
+/* ---------- Custom Pointer Reticle (Desktop fine pointer only) ---------- */
+.cursor-reticle {
+  display: none;
+  position: fixed;
+  inset: 0;
+  z-index: 9998;
+  pointer-events: none;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .cursor-reticle.is-active { display: block; }
+}
+
+.cursor-reticle__dot,
+.cursor-reticle__ring {
+  position: fixed;
+  top: 0;
+  left: 0;
+  border-radius: 50%;
+  pointer-events: none;
+  will-change: transform;
+  opacity: 0;
+  transition: opacity 0.25s ease;
+}
+
+.cursor-reticle.is-visible .cursor-reticle__dot,
+.cursor-reticle.is-visible .cursor-reticle__ring {
+  opacity: 1;
+}
+
+.cursor-reticle__dot {
+  width: 6px;
+  height: 6px;
+  margin: -3px 0 0 -3px;
+  background: var(--accent);
+  box-shadow: 0 0 10px rgba(56, 189, 248, 0.7);
+  transition: opacity 0.25s ease, background 0.2s ease, transform 0.12s ease;
+}
+
+.cursor-reticle__ring {
+  width: 30px;
+  height: 30px;
+  margin: -15px 0 0 -15px;
+  border: 1.5px solid rgba(56, 189, 248, 0.48);
+  transition: opacity 0.25s ease, width 0.22s var(--ease-out), height 0.22s var(--ease-out), margin 0.22s var(--ease-out), border-color 0.2s ease, background 0.2s ease;
+}
+
+.cursor-reticle.is-hover .cursor-reticle__ring {
+  width: 44px;
+  height: 44px;
+  margin: -22px 0 0 -22px;
+  border-color: var(--coral);
+  background: rgba(255, 77, 99, 0.08);
+}
+
+.cursor-reticle.is-hover .cursor-reticle__dot {
+  background: var(--coral);
+  box-shadow: 0 0 12px rgba(255, 77, 99, 0.8);
+}
+
+.cursor-reticle.is-down .cursor-reticle__ring {
+  width: 22px;
+  height: 22px;
+  margin: -11px 0 0 -11px;
+  border-color: var(--teal);
+}

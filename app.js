@@ -1767,3 +1767,42 @@ function tick(now) {
 
 onScrollUpdate();
 requestAnimationFrame(tick);
+
+// ---------------- Custom Pointer Reticle ----------------
+(() => {
+  const reticle = document.getElementById('cursor-reticle');
+  const ring = document.getElementById('cursor-ring');
+  const dot = document.getElementById('cursor-dot');
+  if (!reticle || !ring || !dot || reduceMotion) return;
+  if (!matchMedia('(hover: hover) and (pointer: fine)').matches) return;
+
+  reticle.classList.add('is-active');
+  let tx = -100, ty = -100, rx = -100, ry = -100;
+  let rafId = 0;
+
+  const loop = () => {
+    rx += (tx - rx) * 0.18;
+    ry += (ty - ry) * 0.18;
+    dot.style.transform = `translate3d(${tx}px, ${ty}px, 0)`;
+    ring.style.transform = `translate3d(${rx.toFixed(2)}px, ${ry.toFixed(2)}px, 0)`;
+    if (Math.abs(tx - rx) > 0.2 || Math.abs(ty - ry) > 0.2) {
+      rafId = requestAnimationFrame(loop);
+    } else {
+      rafId = 0;
+    }
+  };
+
+  window.addEventListener('pointermove', (e) => {
+    if (e.pointerType !== 'mouse') return;
+    tx = e.clientX;
+    ty = e.clientY;
+    reticle.classList.add('is-visible');
+    const interactive = e.target?.closest?.('a, button, [role="tab"], input[type="range"], .evo-card');
+    reticle.classList.toggle('is-hover', Boolean(interactive));
+    if (!rafId) rafId = requestAnimationFrame(loop);
+  }, { passive: true });
+
+  window.addEventListener('pointerdown', () => reticle.classList.add('is-down'), { passive: true });
+  window.addEventListener('pointerup', () => reticle.classList.remove('is-down'), { passive: true });
+  document.addEventListener('mouseleave', () => reticle.classList.remove('is-visible'));
+})();
