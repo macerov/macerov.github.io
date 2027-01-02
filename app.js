@@ -1812,8 +1812,8 @@ requestAnimationFrame(tick);
 
   const loop = (now) => {
     // Hydrodynamic damping on outer ring (feels like moving through water)
-    rx += (tx - rx) * 0.22;
-    ry += (ty - ry) * 0.22;
+    rx += (tx - rx) * 0.14;
+    ry += (ty - ry) * 0.14;
     dot.style.transform = `translate3d(${tx}px, ${ty}px, 0)`;
     ring.style.transform = `translate3d(${rx.toFixed(2)}px, ${ry.toFixed(2)}px, 0)`;
 
@@ -1840,8 +1840,8 @@ requestAnimationFrame(tick);
           ctx.beginPath();
           ctx.moveTo(p0.x, p0.y);
           ctx.lineTo(p1.x, p1.y);
-          ctx.strokeStyle = `rgba(${rgb}, ${(ease * 0.32).toFixed(3)})`;
-          ctx.lineWidth = 0.8 + ease * 3.2;
+          ctx.strokeStyle = `rgba(${rgb}, ${(ease * 0.24).toFixed(3)})`;
+          ctx.lineWidth = 0.6 + ease * 3.0;
           ctx.stroke();
         }
       }
