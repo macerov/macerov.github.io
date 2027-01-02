@@ -1938,10 +1938,13 @@ requestAnimationFrame(tick);
   window.addEventListener('pointerdown', (e) => {
     if (e.pointerType !== 'mouse') return;
     reticle.classList.add('is-down');
-    if (ctx) {
-      ripples.push({ x: e.clientX, y: e.clientY, t: performance.now(), life: 520 });
-      if (!rafId) rafId = requestAnimationFrame(loop);
-    }
+
+    const ripple = document.createElement('span');
+    ripple.className = 'cursor-reticle__ripple';
+    ripple.style.left = `${e.clientX}px`;
+    ripple.style.top = `${e.clientY}px`;
+    ripple.addEventListener('animationend', () => ripple.remove(), { once: true });
+    reticle.appendChild(ripple);
   }, { passive: true });
 
   window.addEventListener('pointerup', () => reticle.classList.remove('is-down'), { passive: true });
