@@ -1768,25 +1768,125 @@ function tick(now) {
 onScrollUpdate();
 requestAnimationFrame(tick);
 
-// ---------------- Custom Pointer Reticle ----------------
+// ---------------- Underwater Fluid Pointer & Sonar Reticle ----------------
 (() => {
   const reticle = document.getElementById('cursor-reticle');
   const ring = document.getElementById('cursor-ring');
   const dot = document.getElementById('cursor-dot');
+  const wakeCanvas = document.getElementById('cursor-wake');
   if (!reticle || !ring || !dot || reduceMotion) return;
   if (!matchMedia('(hover: hover) and (pointer: fine)').matches) return;
 
   reticle.classList.add('is-active');
   document.documentElement.classList.add('has-custom-cursor');
+
+  const ctx = wakeCanvas ? wakeCanvas.getContext('2d') : null;
+  let w = window.innerWidth;
+  let h = window.innerHeight;
+  let dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+
+  const resizeWake = () => {
+    if (!wakeCanvas || !ctx) return;
+    w = window.innerWidth;
+    h = window.innerHeight;
+    dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+    wakeCanvas.width = Math.round(w * dpr);
+    wakeCanvas.height = Math.round(h * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  };
+  if (wakeCanvas && ctx) {
+    wakeCanvas.classList.add('is-active');
+    resizeWake();
+    window.addEventListener('resize', resizeWake, { passive: true });
+  }
+
   let tx = -100, ty = -100, rx = -100, ry = -100;
+  let prevX = -100, prevY = -100;
+  let isHover = false;
   let rafId = 0;
 
-  const loop = () => {
-    rx += (tx - rx) * 0.18;
-    ry += (ty - ry) * 0.18;
+  const trail = [];   // { x, y, t }
+  const bubbles = []; // { x, y, vx, vy, r, t, life, phase }
+  const ripples = []; // { x, y, t, life }
+  const TRAIL_LIFE = 420;
+
+  const loop = (now) => {
+    // Hydrodynamic damping on outer ring (feels like moving through water)
+    rx += (tx - rx) * 0.14;
+    ry += (ty - ry) * 0.14;
     dot.style.transform = `translate3d(${tx}px, ${ty}px, 0)`;
     ring.style.transform = `translate3d(${rx.toFixed(2)}px, ${ry.toFixed(2)}px, 0)`;
-    if (Math.abs(tx - rx) > 0.2 || Math.abs(ty - ry) > 0.2) {
+
+    let active = Math.abs(tx - rx) > 0.15 || Math.abs(ty - ry) > 0.15;
+
+    if (ctx) {
+      ctx.clearRect(0, 0, w, h);
+
+      // Prune expired points
+      while (trail.length && now - trail[0].t > TRAIL_LIFE) trail.shift();
+
+      // 1. Minimal silky fluid wake ribbon
+      if (trail.length > 2) {
+        active = true;
+        const rgb = isHover ? '255, 110, 128' : isSubsea ? '94, 234, 212' : '56, 189, 248';
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+        for (let i = 1; i < trail.length; i++) {
+          const p0 = trail[i - 1];
+          const p1 = trail[i];
+          const age = 1 - (now - p1.t) / TRAIL_LIFE;
+          if (age <= 0) continue;
+          const ease = age * age;
+          ctx.beginPath();
+          ctx.moveTo(p0.x, p0.y);
+          ctx.lineTo(p1.x, p1.y);
+          ctx.strokeStyle = `rgba(${rgb}, ${(ease * 0.24).toFixed(3)})`;
+          ctx.lineWidth = 0.6 + ease * 3.0;
+          ctx.stroke();
+        }
+      }
+
+      // 2. Micro-bubbles rising gently from movement wake
+      for (let i = bubbles.length - 1; i >= 0; i--) {
+        const b = bubbles[i];
+        const u = (now - b.t) / b.life;
+        if (u >= 1) {
+          bubbles.splice(i, 1);
+          continue;
+        }
+        active = true;
+        b.x += b.vx + Math.sin(now * 0.008 + b.phase) * 0.18;
+        b.y += b.vy;
+        b.vx *= 0.96;
+        const alpha = (1 - u) * (1 - u) * 0.42;
+        ctx.beginPath();
+        ctx.arc(b.x, b.y, b.r, 0, Math.PI * 2);
+        ctx.strokeStyle = `rgba(186, 230, 253, ${alpha.toFixed(3)})`;
+        ctx.lineWidth = 0.8;
+        ctx.stroke();
+      }
+
+      // 3. Minimal sonar click ripple
+      for (let i = ripples.length - 1; i >= 0; i--) {
+        const rp = ripples[i];
+        const u = (now - rp.t) / rp.life;
+        if (u >= 1) {
+          ripples.splice(i, 1);
+          continue;
+        }
+        active = true;
+        const ease = 1 - Math.pow(1 - u, 3);
+        const rad = 12 + ease * 34;
+        const alpha = (1 - u) * 0.38;
+        ctx.beginPath();
+        ctx.arc(rp.x, rp.y, rad, 0, Math.PI * 2);
+        ctx.strokeStyle = `rgba(94, 234, 212, ${alpha.toFixed(3)})`;
+        ctx.lineWidth = 1.0;
+        ctx.stroke();
+      }
+    }
+
+    if (active) {
       rafId = requestAnimationFrame(loop);
     } else {
       rafId = 0;
@@ -1795,15 +1895,56 @@ requestAnimationFrame(tick);
 
   window.addEventListener('pointermove', (e) => {
     if (e.pointerType !== 'mouse') return;
+    const now = performance.now();
     tx = e.clientX;
     ty = e.clientY;
+    if (prevX < 0) { prevX = tx; prevY = ty; rx = tx; ry = ty; }
+
+    const dx = tx - prevX;
+    const dy = ty - prevY;
+    const dist = Math.hypot(dx, dy);
+    prevX = tx;
+    prevY = ty;
+
     reticle.classList.add('is-visible');
-    const interactive = e.target?.closest?.('a, button, [role="tab"], input[type="range"], .evo-card');
-    reticle.classList.toggle('is-hover', Boolean(interactive));
+    isHover = Boolean(e.target?.closest?.('a, button, [role="tab"], input[type="range"], .evo-card'));
+    reticle.classList.toggle('is-hover', isHover);
+
+    if (ctx && dist > 1.5) {
+      trail.push({ x: tx, y: ty, t: now });
+      if (trail.length > 26) trail.shift();
+
+      // Shed 1 subtle micro-bubble on brisk motion, capped at 14 active
+      if (dist > 10 && bubbles.length < 14 && Math.random() < 0.45) {
+        bubbles.push({
+          x: tx + (Math.random() - 0.5) * 6,
+          y: ty + (Math.random() - 0.5) * 6,
+          vx: -dx * 0.03 + (Math.random() - 0.5) * 0.25,
+          vy: -0.45 - Math.random() * 0.55,
+          r: 1.1 + Math.random() * 1.5,
+          t: now,
+          life: 520 + Math.random() * 360,
+          phase: Math.random() * Math.PI * 2,
+        });
+      }
+    }
+
     if (!rafId) rafId = requestAnimationFrame(loop);
   }, { passive: true });
 
-  window.addEventListener('pointerdown', () => reticle.classList.add('is-down'), { passive: true });
+  window.addEventListener('pointerdown', (e) => {
+    if (e.pointerType !== 'mouse') return;
+    reticle.classList.add('is-down');
+    if (ctx) {
+      ripples.push({ x: e.clientX, y: e.clientY, t: performance.now(), life: 520 });
+      if (!rafId) rafId = requestAnimationFrame(loop);
+    }
+  }, { passive: true });
+
   window.addEventListener('pointerup', () => reticle.classList.remove('is-down'), { passive: true });
-  document.addEventListener('mouseleave', () => reticle.classList.remove('is-visible'));
+  document.addEventListener('mouseleave', () => {
+    reticle.classList.remove('is-visible');
+    prevX = -100;
+    prevY = -100;
+  });
 })();
