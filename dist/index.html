@@ -10,7 +10,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css?v=16">
+  <link rel="stylesheet" href="styles.css?v=20">
   <script type="importmap">
     {
       "imports": {
@@ -327,6 +327,64 @@
       </div>
     </section>
 
+    <!-- Faculty & Leadership: separate scroll-driven horizontal showcase -->
+    <section class="chapter-scroll chapter-scroll--faculty" id="faculty" aria-labelledby="faculty-title">
+      <div class="chapter-sticky team-sticky">
+        <header class="team-head">
+          <div>
+            <p class="eyebrow"><span class="sq sq--teal" aria-hidden="true"></span>Faculty &amp; Leadership</p>
+            <h2 class="display-md" id="faculty-title">Our Mentors.</h2>
+          </div>
+          <p class="team-head__note">Scroll to meet the faculty guiding MACE ROV.</p>
+        </header>
+
+        <div class="team-viewport">
+          <div class="team-track">
+            <article class="team-member team-member--faculty">
+              <div class="team-member__media">
+                <div class="team-photo-frame team-photo-frame--faculty"><img src="assets/team/faculty/bos-mathew.webp" alt="Dr. Bos Mathew Jos portrait" loading="lazy"><span class="team-photo-frame__label">Principal · MACE</span></div>
+              </div>
+              <div class="team-member__info">
+                <p class="team-member__num"><span class="team-member__index">01</span><span class="team-member__total">/ 02</span><span class="team-role-chip">Leadership</span></p>
+                <h3 class="team-member__name">Dr. Bos Mathew Jos</h3>
+                <p class="team-member__title">Principal, MACE</p>
+                <ul class="team-quals">
+                  <li>Ph.D, Electrical and Electronics Engineering, NIT Trichy, 2010</li>
+                  <li>M.Tech, Power Systems, NIT Trichy, 2004</li>
+                  <li>B.Tech, Electrical and Electronics Engineering, MACE, 1993</li>
+                </ul>
+                <a class="team-email" href="mailto:bosmathewjos@mace.ac.in">bosmathewjos@mace.ac.in</a>
+              </div>
+            </article>
+            <article class="team-member team-member--faculty">
+              <div class="team-member__media">
+                <div class="team-photo-frame team-photo-frame--faculty"><img src="assets/team/faculty/neethu-salim.webp" alt="Prof. Neethu Salim portrait" loading="lazy"><span class="team-photo-frame__label">Faculty Advisor · MACE</span></div>
+              </div>
+              <div class="team-member__info">
+                <p class="team-member__num"><span class="team-member__index">02</span><span class="team-member__total">/ 02</span><span class="team-role-chip">Faculty</span></p>
+                <h3 class="team-member__name">Prof. Neethu Salim</h3>
+                <p class="team-member__title">Faculty Advisor</p>
+                <ul class="team-quals">
+                  <li>M.Tech, Power Electronics, MG University, 2015</li>
+                  <li>B.Tech, Electrical and Electronics Engineering, MG University, 2004</li>
+                </ul>
+                <a class="team-email" href="mailto:neethusalim@mace.ac.in">neethusalim@mace.ac.in</a>
+              </div>
+            </article>
+          </div>
+        </div>
+
+        <footer class="team-progress">
+          <div class="team-dots" role="group" aria-label="Choose faculty member">
+            <button type="button" class="team-dot is-active" data-member="0" aria-label="Dr. Bos Mathew Jos — Principal, MACE"></button>
+            <button type="button" class="team-dot" data-member="1" aria-label="Prof. Neethu Salim — Faculty Advisor"></button>
+          </div>
+          <p class="team-counter"><span id="faculty-counter">01</span><span class="team-counter__total">/ 02</span></p>
+          <p class="team-scroll-hint" id="faculty-scroll-hint">Scroll — then meet the team</p>
+        </footer>
+      </div>
+    </section>
+
     <!-- Meet the team: scroll-driven horizontal member showcase -->
     <section class="chapter-scroll chapter-scroll--team" id="team" aria-labelledby="team-title">
       <div class="chapter-sticky team-sticky">
@@ -335,7 +393,7 @@
             <p class="eyebrow"><span class="sq sq--teal" aria-hidden="true"></span>Crew · six people</p>
             <h2 class="display-md" id="team-title">Built by a team.<br>Made for the deep.</h2>
           </div>
-          <p class="team-head__note">Meet the people designing, building and testing MACE ROV — scroll to meet each member.</p>
+          <p class="team-head__note">Meet the students designing, building and testing MACE ROV.</p>
         </header>
 
         <div class="team-viewport">
@@ -435,12 +493,12 @@
 
         <footer class="team-progress">
           <div class="team-dots" role="group" aria-label="Choose team member">
-            <button type="button" class="team-dot is-active" data-member="0" aria-label="Team member 01"></button>
-            <button type="button" class="team-dot" data-member="1" aria-label="Team member 02"></button>
-            <button type="button" class="team-dot" data-member="2" aria-label="Team member 03"></button>
-            <button type="button" class="team-dot" data-member="3" aria-label="Team member 04"></button>
-            <button type="button" class="team-dot" data-member="4" aria-label="Team member 05"></button>
-            <button type="button" class="team-dot" data-member="5" aria-label="Team member 06"></button>
+            <button type="button" class="team-dot is-active" data-member="0" aria-label="Team member 01 — Madhav K. Anil"></button>
+            <button type="button" class="team-dot" data-member="1" aria-label="Team member 02 — Abhinav K. M."></button>
+            <button type="button" class="team-dot" data-member="2" aria-label="Team member 03 — Abhinav S. R."></button>
+            <button type="button" class="team-dot" data-member="3" aria-label="Team member 04 — Amal Narayan K."></button>
+            <button type="button" class="team-dot" data-member="4" aria-label="Team member 05 — Kalyani B."></button>
+            <button type="button" class="team-dot" data-member="5" aria-label="Team member 06 — Gouri S. Prakash"></button>
           </div>
           <p class="team-counter"><span id="team-counter">01</span><span class="team-counter__total">/ 06</span></p>
           <p class="team-scroll-hint" id="team-scroll-hint">Scroll — each member takes the stage</p>
@@ -932,6 +990,6 @@
     </div>
   </footer>
 
-  <script type="module" src="app.js?v=52"></script>
+  <script type="module" src="app.js?v=53"></script>
 </body>
 </html>

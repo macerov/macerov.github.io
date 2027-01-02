@@ -1024,7 +1024,7 @@ function sectionPresence(el) {
   return r.top < vh * 0.62 && r.bottom > vh * 0.38;
 }
 
-const solidSections = ['mission', 'team', 'electronics', 'evolution', 'specs', 'closing']
+const solidSections = ['mission', 'faculty', 'team', 'electronics', 'evolution', 'specs', 'closing']
   .map((id) => document.getElementById(id))
   .filter(Boolean);
 let isBrollActive = false;
@@ -1119,12 +1119,13 @@ function onScrollUpdate() {
     indexLinks.forEach((el, idx) => el.classList.toggle('is-active', idx === current));
   }
 
-  // Team showcase: map section scroll progress to a snapped member index
-  if (teamSectionEl && teamMemberEls.length) {
-    const tp = sectionProgress(teamSectionEl);
-    teamTargetIdx = clamp(Math.round(tp * (teamMemberEls.length - 1)), 0, teamMemberEls.length - 1);
-    teamHintEl?.classList.toggle('is-hidden', tp > 0.02);
-  }
+  // Faculty & Team showcases: map section scroll progress to snapped member index
+  showcases.forEach((sc) => {
+    if (!sc.section || !sc.members.length) return;
+    const tp = sectionProgress(sc.section);
+    sc.targetIdx = clamp(Math.round(tp * (sc.members.length - 1)), 0, sc.members.length - 1);
+    sc.hint?.classList.toggle('is-hidden', tp > 0.02);
+  });
 
   // Dim 3D stage behind any solid editorial section
   const vh = window.innerHeight;
@@ -1573,29 +1574,38 @@ tabButtons.forEach((btn) => {
   });
 });
 
-// ---------------- Team member horizontal scroll ----------------
-let teamStep = 0;
-let teamX = 0;
-let teamTargetIdx = 0;
-let teamActiveIdx = -1;
-
-function measureTeamStep() {
-  teamStep = teamMemberEls.length > 1
-    ? teamMemberEls[1].offsetLeft - teamMemberEls[0].offsetLeft
-    : 0;
+// ---------------- Horizontal member showcases (Faculty + Team) ----------------
+function createShowcase(sectionEl, counterEl, hintEl) {
+  const track = sectionEl?.querySelector('.team-track');
+  const members = [...(sectionEl?.querySelectorAll('.team-member') || [])];
+  const dots = [...(sectionEl?.querySelectorAll('.team-dot') || [])];
+  const sc = { section: sectionEl, track, members, dots, counter: counterEl, hint: hintEl, step: 0, x: 0, targetIdx: 0, activeIdx: -1 };
+  dots.forEach((dot) => {
+    dot.addEventListener('click', () => {
+      if (!sectionEl || members.length < 2) return;
+      const i = Number(dot.dataset.member);
+      const range = Math.max(0, sectionEl.offsetHeight - window.innerHeight);
+      const top = sectionEl.getBoundingClientRect().top + window.scrollY;
+      const y = top + (i / (members.length - 1)) * range;
+      if (lenis) lenis.scrollTo(y, { duration: 1.4 });
+      else window.scrollTo({ top: y, behavior: 'smooth' });
+    });
+  });
+  return sc;
 }
 
-teamDotEls.forEach((dot) => {
-  dot.addEventListener('click', () => {
-    if (!teamSectionEl || teamMemberEls.length < 2) return;
-    const i = Number(dot.dataset.member);
-    const range = Math.max(0, teamSectionEl.offsetHeight - window.innerHeight);
-    const top = teamSectionEl.getBoundingClientRect().top + window.scrollY;
-    const y = top + (i / (teamMemberEls.length - 1)) * range;
-    if (lenis) lenis.scrollTo(y, { duration: 1.4 });
-    else window.scrollTo({ top: y, behavior: 'smooth' });
+const showcases = [
+  createShowcase(document.getElementById('faculty'), document.getElementById('faculty-counter'), document.getElementById('faculty-scroll-hint')),
+  createShowcase(teamSectionEl, teamCounterEl, teamHintEl),
+];
+
+function measureTeamStep() {
+  showcases.forEach((sc) => {
+    sc.step = sc.members.length > 1
+      ? sc.members[1].offsetLeft - sc.members[0].offsetLeft
+      : 0;
   });
-});
+}
 
 measureTeamStep();
 
@@ -1617,24 +1627,25 @@ function tick(now) {
     onScrollUpdate();
   }
 
-  // Team member track: glide toward the snapped member position
-  if (teamTrackEl && teamMemberEls.length && teamStep > 0) {
-    const targetX = -teamTargetIdx * teamStep;
+  // Horizontal showcase tracks (Faculty + Team): glide toward snapped member position
+  showcases.forEach((sc) => {
+    if (!sc.track || !sc.members.length || sc.step <= 0) return;
+    const targetX = -sc.targetIdx * sc.step;
     const k = reduceMotion ? 1 : 1 - Math.pow(0.0009, dt);
-    teamX += (targetX - teamX) * k;
-    if (Math.abs(targetX - teamX) < 0.1) teamX = targetX;
-    teamTrackEl.style.transform = `translate3d(${teamX}px,0,0)`;
-    if (teamTargetIdx !== teamActiveIdx) {
-      teamActiveIdx = teamTargetIdx;
-      teamMemberEls.forEach((m, i) => m.classList.toggle('is-active', i === teamActiveIdx));
-      teamDotEls.forEach((d, i) => {
-        const on = i === teamActiveIdx;
+    sc.x += (targetX - sc.x) * k;
+    if (Math.abs(targetX - sc.x) < 0.1) sc.x = targetX;
+    sc.track.style.transform = `translate3d(${sc.x}px,0,0)`;
+    if (sc.targetIdx !== sc.activeIdx) {
+      sc.activeIdx = sc.targetIdx;
+      sc.members.forEach((m, i) => m.classList.toggle('is-active', i === sc.activeIdx));
+      sc.dots.forEach((d, i) => {
+        const on = i === sc.activeIdx;
         d.classList.toggle('is-active', on);
         d.setAttribute('aria-current', on ? 'true' : 'false');
       });
-      if (teamCounterEl) teamCounterEl.textContent = String(teamActiveIdx + 1).padStart(2, '0');
+      if (sc.counter) sc.counter.textContent = String(sc.activeIdx + 1).padStart(2, '0');
     }
-  }
+  });
 
   // Ambient model motion — cheap, keeps the dimmed backdrop alive too
   const tSec = now * 0.001;
